@@ -1,14 +1,14 @@
 'use strict';
 // Modo sin conexión: guarda la aplicación, las fallas y las zonas del mapa que ya se vieron.
 
-const VERSION = 'mapa-sismos-v1';
+const VERSION = 'mapa-sismos-v2';
 const TESELAS = 'mapa-sismos-teselas-v1';
 const MAX_TESELAS = 800;
 
 const ARCHIVOS = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'icono.svg', 'icono-192.png', 'icono-512.png',
   'js/util.js', 'js/fuentes.js', 'js/beachball.js', 'js/analisis.js', 'js/graficos.js', 'js/app.js',
-  'js/perfil.js', 'js/mecanismos.js', 'js/historico.js', 'js/campo.js',
+  'js/topografia.js', 'js/perfil.js', 'js/mecanismos.js', 'js/historico.js', 'js/campo.js', 'js/leyenda.js',
   'data/fallas_gem_ecuador.geojson', 'data/falla_porotoyacu.geojson'
 ];
 const EXTERNOS = [
@@ -83,7 +83,8 @@ self.addEventListener('fetch', (ev) => {
   const req = ev.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (HOSTS_TESELAS.some((h) => url.hostname === h || url.hostname.endsWith('.' + h))) {
+  const relieve = url.hostname === 's3.amazonaws.com' && url.pathname.startsWith('/elevation-tiles-prod/');
+  if (relieve || HOSTS_TESELAS.some((h) => url.hostname === h || url.hostname.endsWith('.' + h))) {
     ev.respondWith(tesela(req));
   } else if (url.origin === self.location.origin) {
     ev.respondWith(propio(req));

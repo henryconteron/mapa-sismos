@@ -150,12 +150,6 @@ function dibujarSismos() {
   }
 }
 
-function dibujarLeyenda() {
-  $('legend').innerHTML = CLASES_PROF.map((c) =>
-    `<li><span class="dot" style="background:${c.color}"></span>${c.etiqueta}</li>`
-  ).join('');
-}
-
 // ---------- Fallas ----------
 const NOMBRES_TIPO = {
   'Reverse': 'Inversa', 'Normal': 'Normal', 'Dextral': 'Dextral', 'Sinistral': 'Sinestral',
@@ -551,7 +545,6 @@ if (enMovil()) {
   $('toggle-panel').setAttribute('aria-expanded', 'false');
 }
 
-dibujarLeyenda();
 
 // Los demás módulos se registran antes de que termine de cargar la página
 document.addEventListener('DOMContentLoaded', () => {

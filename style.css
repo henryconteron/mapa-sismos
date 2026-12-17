@@ -36,10 +36,6 @@ button.activo { background: #0b5cad !important; color: #fff; border-color: #0b5c
 .primary-chico { background: #0b5cad !important; color: #fff; border-color: #0b5cad !important; }
 footer.hint { border-top: 1px solid #e3e7eb; padding-top: 8px; }
 
-.legend { list-style: none; padding: 0; margin: 0; }
-.legend li { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
-.legend .dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #333; flex: none; }
-.legend .dot.hist { background: transparent; border: 2px dashed #333; }
 
 .panel-toggle {
   position: absolute; z-index: 1001; bottom: 24px; left: 10px; display: none;
@@ -66,7 +62,7 @@ footer.hint { border-top: 1px solid #e3e7eb; padding-top: 8px; }
 .graficos figure { margin: 0; }
 .graficos figcaption { font-size: 12px; font-weight: 600; color: #4a5560; margin-bottom: 2px; }
 .lienzo { position: relative; height: 210px; }
-.lienzo.alto { height: calc(100% - 70px); min-height: 200px; }
+.lienzo.alto { height: calc(100% - 70px); min-height: 300px; }
 .lienzo canvas { width: 100%; height: 100%; display: block; }
 .tooltip-grafico {
   position: absolute; z-index: 5; pointer-events: none; max-width: 240px;
@@ -99,3 +95,21 @@ footer.hint { border-top: 1px solid #e3e7eb; padding-top: 8px; }
   .hoja { left: 0; right: 0; bottom: 0; height: 55%; border-radius: 12px 12px 0 0; }
   body.con-hoja .panel-toggle { bottom: calc(55% + 10px); }
 }
+
+/* Leyenda del mapa */
+.leyenda-mapa { background: rgba(255,255,255,0.94); border-radius: 6px; box-shadow: 0 1px 5px rgba(0,0,0,0.35);
+  font: 12px/1.3 system-ui, sans-serif; color: #1d232a; max-height: 55vh; overflow-y: auto; max-width: 230px; }
+.leyenda-mapa[hidden] { display: none; }
+.leyenda-mapa summary { cursor: pointer; padding: 6px 10px; font-weight: 600; }
+.leyenda-cuerpo { padding: 0 10px 8px; }
+.leyenda-mapa h4 { margin: 4px 0 2px; font-size: 12px; }
+.leyenda-mapa .sub { margin: 4px 0 2px; color: #5f6b75; font-size: 11px; }
+.leyenda-mapa ul { list-style: none; margin: 0 0 4px; padding: 0; }
+.leyenda-mapa li { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+.leyenda-mapa .simbolo { width: 40px; flex: none; display: flex; justify-content: center; align-items: center; }
+.leyenda-mapa .tamanos li { margin: 0; }
+@media (max-width: 640px) { .leyenda-mapa { max-width: 190px; max-height: 40vh; } }
+/* Con la hoja de análisis abierta, la leyenda sube para no quedar tapada */
+body.con-hoja .leaflet-bottom.leaflet-right { bottom: calc(46% + 14px); }
+body.con-hoja .leyenda-mapa { max-height: 30vh; }
+@media (max-width: 640px) { body.con-hoja .leaflet-bottom.leaflet-right { bottom: 55%; } }

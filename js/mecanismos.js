@@ -184,9 +184,7 @@ $('file-fm').addEventListener('change', (ev) => {
 
 Ganchos.trasCambio.push(dibujarMecanismos);
 
-// ---------- Leyenda y enlace ----------
-$('legend').insertAdjacentHTML('afterend',
-  '<p class="hint">Mecanismos focales: proyección del hemisferio inferior; los cuadrantes de compresión van rellenos con el color de la profundidad y los de tensión en blanco.</p>');
+// ---------- Enlace ----------
 
 Ganchos.estadoURL.push({
   escribir(p) {

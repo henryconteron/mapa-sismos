@@ -125,17 +125,12 @@
       <p class="hint">Mueve la barra o dale a reproducir para ver cómo se acumulan los sismos cargados (recientes, históricos y mecanismos).</p>
     </details>
 
-    <details>
-      <summary>Leyenda</summary>
-      <ul id="legend" class="legend"></ul>
-      <p class="hint">El tamaño del círculo crece con la magnitud; el color indica la profundidad.</p>
-    </details>
-
     <footer class="hint">
       Datos: <a href="https://earthquake.usgs.gov/fdsnws/event/1/" target="_blank" rel="noopener">USGS</a>,
       <a href="https://www.seismicportal.eu/fdsn-wsevent.html" target="_blank" rel="noopener">EMSC</a>,
       <a href="https://www.isc.ac.uk/iscgem/" target="_blank" rel="noopener">ISC-GEM</a>,
       fallas de <a href="https://github.com/GEMScienceTools/gem-global-active-faults" target="_blank" rel="noopener">GEM GAF-DB</a> (CC BY-SA 4.0).
+      Relieve del perfil: SRTM y GMTED2010 (USGS) vía <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>.
       Catálogo oficial de Ecuador: <a href="https://www.igepn.edu.ec/portal/sismos/index2.html" target="_blank" rel="noopener">IG-EPN</a>.
     </footer>
   </aside>
@@ -194,9 +189,11 @@
   <script src="js/analisis.js"></script>
   <script src="js/graficos.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/topografia.js"></script>
   <script src="js/perfil.js"></script>
   <script src="js/mecanismos.js"></script>
   <script src="js/historico.js"></script>
   <script src="js/campo.js"></script>
+  <script src="js/leyenda.js"></script>
 </body>
 </html>

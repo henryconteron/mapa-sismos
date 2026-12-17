@@ -1,7 +1,7 @@
 'use strict';
 // Perfil de profundidad (corte A-B con franja) y cercanía de los sismos a las trazas de falla.
 
-const Perfil = { A: null, B: null, trazando: false, resultado: null };
+const Perfil = { A: null, B: null, trazando: false, resultado: null, relieve: null, claveRelieve: null };
 const capaPerfil = L.layerGroup().addTo(mapa);
 
 function anchoPerfil() {
@@ -53,13 +53,34 @@ function textoPerfil() {
   let t = `Perfil de ${r.longitud.toFixed(0)} km con ${r.dentro.length} sismos a ±${r.semiancho} km de la línea.`;
   t += nombres.length ? ` Cruza en superficie: ${nombres.join(', ')}.` : ' No cruza trazas de falla cargadas.';
   t += ' Las profundidades de catálogos globales pueden tener errores de varios km, sobre todo en sismos pequeños.';
+  if (Perfil.relieve && Perfil.relieve.estado === 'ok') t += ' Relieve: SRTM y GMTED2010 (USGS), con exageración vertical solo en el panel de arriba.';
   $('perfil-texto').textContent = t;
+}
+
+// Pide el relieve solo cuando cambian A o B
+function pedirRelieve() {
+  if (!Perfil.A || !Perfil.B || !Perfil.resultado) {
+    Perfil.relieve = null; Perfil.claveRelieve = null;
+    return;
+  }
+  const clave = [Perfil.A.lat, Perfil.A.lon, Perfil.B.lat, Perfil.B.lon].map((v) => v.toFixed(4)).join(',');
+  if (clave === Perfil.claveRelieve && Perfil.relieve && Perfil.relieve.estado !== 'error') return;
+  Perfil.claveRelieve = clave;
+  Perfil.relieve = { estado: 'cargando' };
+  relievePerfil(Perfil.A, Perfil.B, Perfil.resultado.longitud)
+    .catch(() => null)
+    .then((r) => {
+      if (Perfil.claveRelieve !== clave) return;
+      Perfil.relieve = r ? { estado: 'ok', ...r } : { estado: 'error' };
+      redibujarHoja();
+    });
 }
 
 function actualizarPerfil() {
   Perfil.resultado = (Perfil.A && Perfil.B)
     ? calcularPerfil(Perfil.A, Perfil.B, anchoPerfil(), eventosParaPerfil(), Estado.indice)
     : null;
+  pedirRelieve();
   dibujarPerfilEnMapa();
   redibujarHoja();
   actualizarURL();
@@ -105,13 +126,14 @@ function borrarPerfil() {
   terminarTrazo();
   Perfil.A = Perfil.B = null;
   Perfil.resultado = null;
+  pedirRelieve();
   capaPerfil.clearLayers();
   redibujarHoja();
   actualizarURL();
 }
 
 Ganchos.pestañas.perfil = () => {
-  Hoja.puntos.perfil = graficoPerfil($('g-perfil'), Perfil.resultado);
+  Hoja.puntos.perfil = graficoPerfil($('g-perfil'), Perfil.resultado, Perfil.relieve);
   textoPerfil();
 };
 Ganchos.conjuntos.perfil = () => (Perfil.resultado ? Perfil.resultado.dentro.map((p) => p.e) : []);
@@ -121,6 +143,7 @@ activarDetalle($('g-perfil'), () => Hoja.puntos.perfil, abrirEvento);
 const recalcularPerfil = () => {
   if (!Perfil.A || !Perfil.B) return;
   Perfil.resultado = calcularPerfil(Perfil.A, Perfil.B, anchoPerfil(), eventosParaPerfil(), Estado.indice);
+  pedirRelieve();
   dibujarPerfilEnMapa();
 };
 Ganchos.trasCambio.unshift(recalcularPerfil);

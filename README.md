@@ -9,6 +9,7 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 - Al abrirse, consulta en vivo los sismos de los últimos 30 días en Ecuador (incluida la zona costa afuera).
 - Filtros por fecha (24 h, 7, 30, 90 o 365 días, o un rango propio), magnitud mínima, profundidad y zona (Ecuador completo, zona subandina norte o lo que se ve en el mapa).
 - Color según la profundidad del hipocentro y tamaño según la magnitud.
+- Leyenda abajo a la derecha que cambia sola: muestra solo las capas que están activas y tienen algo dibujado (sismos, históricos, mecanismos, fallas, perfil, ubicación).
 - Ventana con magnitud, hora local de Ecuador y UTC, profundidad, coordenadas y enlace a la ficha del evento en la fuente.
 - Une los eventos que aparecen en las dos fuentes (≤ 30 s y ≤ 60 km de diferencia) y guarda el enlace a ambas.
 - Capa de fallas activas con su tipo, buzamiento, tasa de deslizamiento y referencia cuando la base las trae.
@@ -23,7 +24,7 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 
 ### Perfil de profundidad y cercanía a fallas
 
-- **Perfil**: se marcan dos puntos A y B en el mapa (se pueden arrastrar) y un ancho de franja; el perfil muestra la profundidad de los sismos de esa franja a lo largo de A–B, y dónde la línea cruza trazas de falla.
+- **Perfil**: se marcan dos puntos A y B en el mapa (se pueden arrastrar) y un ancho de franja; el perfil muestra la profundidad de los sismos de esa franja a lo largo de A–B, y dónde la línea cruza trazas de falla. Encima va el relieve a lo largo de la misma línea (SRTM y GMTED2010), con su exageración vertical indicada; el panel de profundidad no lleva exageración.
 - **Cercanía a fallas**: la ventana de cada sismo indica la traza más cercana y su distancia, y la de cada falla cuenta los sismos dentro de un radio elegido. Hay una tabla de fallas ordenada por número de sismos cercanos.
 - Es cercanía en superficie, no atribución: una falla buzante puede estar lejos de su traza en profundidad, y los epicentros de catálogos globales pueden tener errores de varios kilómetros.
 
@@ -54,6 +55,7 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 | Sismos históricos | [ISC-GEM](https://www.isc.ac.uk/iscgem/), consultado a través del servicio FDSN de USGS (`catalog=iscgem`) | Consulta en vivo |
 | Mecanismos focales | Tensores de momento de USGS (`producttype=moment-tensor`) | Consulta en vivo |
 | Mapas base | OpenStreetMap, OpenTopoMap, Esri World Imagery | Teselas públicas |
+| Relieve del perfil | SRTM y GMTED2010 (USGS), servidos como [Terrain Tiles en AWS](https://registry.opendata.aws/terrain-tiles/) (formato Terrarium) | Teselas públicas, leídas en el navegador |
 
 **IG-EPN:** el catálogo oficial de Ecuador es el del [Instituto Geofísico de la EPN](https://www.igepn.edu.ec/portal/sismos/index2.html). Por ahora no se encontró un servicio público de datos (JSON o FDSN) que el navegador pueda leer directamente desde otra página, así que no se consulta aquí. Si el IG-EPN publica uno, se puede sumar como una tercera fuente en `js/fuentes.js` siguiendo el mismo patrón de `cargarUSGS` y `cargarEMSC`.
 
@@ -84,7 +86,9 @@ Cita: Vaca, S., Vallée, M., Nocquet, J.-M., y Alvarado, A. (2019). Active defor
 | `js/beachball.js` | Cálculo y dibujo de mecanismos focales |
 | `js/graficos.js` | Gráficos en canvas |
 | `js/app.js` | Mapa, filtros, ventanas, exportación y enlace |
+| `js/topografia.js` | Relieve a lo largo del perfil a partir de las teselas de elevación |
 | `js/perfil.js`, `js/mecanismos.js`, `js/historico.js`, `js/campo.js` | Cada mejora por separado |
+| `js/leyenda.js` | Leyenda automática del mapa |
 | `sw.js`, `manifest.webmanifest` | Funcionamiento sin conexión e instalación como app |
 
 ## Traza de la Falla Porotoyacu

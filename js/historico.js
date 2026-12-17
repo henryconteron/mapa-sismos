@@ -51,7 +51,6 @@ Ganchos.trasCambio.unshift(dibujarHistoricos);
 Ganchos.conjuntos.historicos = () => visibles(Historico.eventos);
 Ganchos.exportables.push(() => (mapa.hasLayer(capaHist) ? visibles(Historico.eventos) : []));
 
-$('legend').insertAdjacentHTML('beforeend', '<li><span class="dot hist"></span>Sismo histórico (ISC-GEM)</li>');
 
 // ---------- Línea de tiempo ----------
 const Tiempo = { t0: NaN, t1: NaN, reloj: null, pendiente: false };

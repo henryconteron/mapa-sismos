@@ -26,8 +26,8 @@ function marcasBonitas(min, max, n = 5) {
 
 // Crea un sistema de ejes y devuelve funciones de transformación
 function ejes(ctx, w, h, x0, x1, y0, y1, op = {}) {
-  const m = { izq: 52, der: 14, arr: 12, aba: 34 };
-  const ancho = w - m.izq - m.der, alto = h - m.arr - m.aba;
+  const m = { izq: 52, der: 14, arr: op.arriba ?? 12, aba: 34 };
+  const ancho = w - m.izq - m.der, alto = op.alto ?? (h - m.arr - m.aba);
   const tx = (v) => m.izq + ((v - x0) / (x1 - x0)) * ancho;
   const ty = op.invertirY
     ? (v) => m.arr + ((v - y0) / (y1 - y0)) * alto
@@ -43,7 +43,7 @@ function ejes(ctx, w, h, x0, x1, y0, y1, op = {}) {
     const x = tx(v);
     if (x < m.izq - 1 || x > m.izq + ancho + 1) continue;
     ctx.beginPath(); ctx.moveTo(x, m.arr); ctx.lineTo(x, m.arr + alto); ctx.stroke();
-    ctx.fillText(op.formatoX ? op.formatoX(v) : String(v), x, m.arr + alto + 4);
+    if (!op.sinTextoX) ctx.fillText(op.formatoX ? op.formatoX(v) : String(v), x, m.arr + alto + 4);
   }
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -179,39 +179,120 @@ function graficoFM(lienzo, eventos) {
   return { puntos: salida, est };
 }
 
-function graficoPerfil(lienzo, perfil) {
+function graficoPerfil(lienzo, perfil, relieve) {
   const { ctx, w, h } = prepararLienzo(lienzo);
-  if (!perfil || !perfil.dentro.length) {
-    return mensajeVacio(ctx, w, h, perfil ? 'Ningún sismo cargado cae dentro de la franja' : 'Traza un perfil en el mapa');
+  if (!perfil) return mensajeVacio(ctx, w, h, 'Traza un perfil en el mapa');
+  const topo = relieve && relieve.estado === 'ok' ? relieve : null;
+  const salida = [];
+  const separacion = 14;
+  const altoUtil = h - 12 - 34;
+  const altoTopo = topo ? Math.max(60, Math.round((altoUtil - separacion) * 0.32)) : 0;
+  const arribaProf = topo ? 12 + altoTopo + separacion : 12;
+  const altoProf = altoUtil - (arribaProf - 12);
+
+  // ---- Panel de relieve ----
+  let ejeTopo = null;
+  if (topo) {
+    const validas = topo.alt.filter(Number.isFinite);
+    const aMin = Math.min(...validas), aMax = Math.max(...validas);
+    const marcas = marcasBonitas(Math.min(aMin, aMax - 100), aMax + 50, 3);
+    const y0 = Math.min(marcas[0], aMin), y1 = Math.max(marcas[marcas.length - 1], aMax);
+    ejeTopo = ejes(ctx, w, h, 0, perfil.longitud, y0, y1, {
+      arriba: 12, alto: altoTopo, sinTextoX: true, etiquetaY: 'Altitud (m)', marcasY: marcas
+    });
+    const { tx, ty, area } = ejeTopo;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(area.x, area.y, area.w, area.h); ctx.clip();
+    if (y0 < 0) {
+      ctx.fillStyle = '#cfe6f5';
+      ctx.fillRect(area.x, ty(0), area.w, area.y + area.h - ty(0));
+    }
+    ctx.beginPath();
+    ctx.moveTo(tx(0), area.y + area.h);
+    let previo = false;
+    topo.dist.forEach((d, i) => {
+      const a = topo.alt[i];
+      if (!Number.isFinite(a)) return;
+      ctx.lineTo(tx(d), ty(a));
+      previo = true;
+    });
+    if (previo) {
+      ctx.lineTo(tx(perfil.longitud), area.y + area.h);
+      ctx.closePath();
+      ctx.fillStyle = '#d9c3a0'; ctx.fill();
+      ctx.beginPath();
+      let primero = true;
+      topo.dist.forEach((d, i) => {
+        const a = topo.alt[i];
+        if (!Number.isFinite(a)) { primero = true; return; }
+        if (primero) ctx.moveTo(tx(d), ty(a)); else ctx.lineTo(tx(d), ty(a));
+        primero = false;
+      });
+      ctx.strokeStyle = '#6b4f2c'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    // Cruces con fallas sobre el relieve
+    for (const c of perfil.cruces) {
+      const k = Math.round((c.along / perfil.longitud) * (topo.dist.length - 1));
+      const a = topo.alt[Math.max(0, Math.min(topo.alt.length - 1, k))];
+      const x = tx(c.along);
+      ctx.beginPath();
+      ctx.moveTo(x, area.y); ctx.lineTo(x, Number.isFinite(a) ? ty(a) : area.y + area.h);
+      ctx.strokeStyle = '#7a1f00'; ctx.lineWidth = 2; ctx.stroke();
+      salida.push({ x, y: Number.isFinite(a) ? ty(a) : area.y + 4, texto: `Cruce con ${c.nombre} (${c.along.toFixed(1)} km)` });
+    }
+    ctx.restore();
+    ctx.lineWidth = 1;
+    // Exageración vertical
+    const kmPorPxX = perfil.longitud / area.w;
+    const kmPorPxY = (y1 - y0) / 1000 / area.h;
+    const ev = kmPorPxX / kmPorPxY;
+    ctx.fillStyle = '#4a5560'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillText(`Exag. vertical ×${ev >= 10 ? Math.round(ev) : ev.toFixed(1)}`, area.x + area.w - 4, area.y + 3);
+    const paso = Math.max(1, Math.floor(topo.dist.length / 60));
+    for (let i = 0; i < topo.dist.length; i += paso) {
+      if (!Number.isFinite(topo.alt[i])) continue;
+      salida.push({ x: tx(topo.dist[i]), y: ty(topo.alt[i]), texto: `${topo.dist[i].toFixed(1)} km desde A · ${Math.round(topo.alt[i])} m s.n.m.` });
+    }
   }
-  const profMax = Math.max(10, ...perfil.dentro.map((p) => p.e.prof).filter(Number.isFinite));
+
+  // ---- Panel de profundidad ----
+  const conProf = perfil.dentro.filter((p) => Number.isFinite(p.e.prof));
+  const profMax = Math.max(10, ...conProf.map((p) => p.e.prof));
   const yMax = marcasBonitas(0, profMax * 1.05, 5).slice(-1)[0] || profMax;
   const { tx, ty, area } = ejes(ctx, w, h, 0, perfil.longitud, -5, Math.max(yMax, profMax), {
-    invertirY: true, etiquetaX: 'Distancia desde A (km)', etiquetaY: 'Profundidad (km)'
+    invertirY: true, etiquetaX: 'Distancia desde A (km)', etiquetaY: 'Profundidad (km)',
+    arriba: arribaProf, alto: altoProf
   });
-  // Cruces con fallas en superficie
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'bottom';
   for (const c of perfil.cruces) {
     const x = tx(c.along);
     ctx.beginPath();
     ctx.moveTo(x, area.y); ctx.lineTo(x, ty(0));
     ctx.strokeStyle = '#7a1f00'; ctx.lineWidth = 2; ctx.stroke();
+    if (!topo) salida.push({ x, y: area.y + 4, texto: `Cruce con ${c.nombre} (${c.along.toFixed(1)} km)` });
   }
   ctx.lineWidth = 1;
-  const salida = perfil.cruces.map((c) => ({ x: tx(c.along), y: area.y + 4, texto: `Cruce con ${c.nombre} (${c.along.toFixed(1)} km)` }));
-  const orden = [...perfil.dentro].sort((a, b) => (b.e.mag ?? 0) - (a.e.mag ?? 0));
+  const orden = [...conProf].sort((a, b) => (b.e.mag ?? 0) - (a.e.mag ?? 0));
   for (const p of orden) {
-    if (!Number.isFinite(p.e.prof)) continue;
     const x = tx(p.along), y = ty(p.e.prof);
     punto(ctx, x, y, Math.max(2, radioMagnitud(p.e.mag) / 2.2), colorProfundidad(p.e.prof));
     salida.push({ x, y, texto: `${textoEvento(p.e)} · a ${Math.abs(p.perp).toFixed(1)} km de la línea`, evento: p.e });
   }
+  ctx.fillStyle = '#5f6b75';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (!conProf.length) ctx.fillText('Ningún sismo cargado cae dentro de la franja', area.x + area.w / 2, area.y + area.h / 2);
+  if (relieve && relieve.estado !== 'ok' && !topo) {
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText(relieve.estado === 'cargando' ? 'Cargando relieve…' : 'Relieve no disponible ahora', area.x + area.w - 4, area.y + area.h - 3);
+  }
+  // Letras A y B en el panel superior
+  const sup = ejeTopo ? ejeTopo.area : area;
   ctx.fillStyle = '#1d232a';
+  ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.fillText('A', area.x + 3, area.y + 3);
+  ctx.fillText('A', sup.x + 3, sup.y + 3);
   ctx.textAlign = 'right';
-  ctx.fillText('B', area.x + area.w - 3, area.y + 3);
+  ctx.fillText('B', sup.x + sup.w - 3, ejeTopo ? sup.y + 18 : sup.y + 3);
+  ctx.font = '11px system-ui, sans-serif';
   return salida;
 }
 
