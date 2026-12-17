@@ -77,6 +77,8 @@
       <summary>Herramientas</summary>
       <div class="botones">
         <button id="btn-graficos">Gráficos</button>
+        <button id="btn-perfil">Perfil de profundidad</button>
+        <button id="btn-fallas">Sismos cerca de fallas</button>
 <!--@perfil-->
 <!--@campo-->
       </div>
@@ -108,6 +110,8 @@
     <div class="hoja-barra">
       <div role="tablist" class="tabs">
         <button role="tab" data-tab="graficos" class="tab activa">Gráficos</button>
+        <button role="tab" data-tab="perfil" class="tab">Perfil</button>
+        <button role="tab" data-tab="fallas" class="tab">Cerca de fallas</button>
 <!--@tabs-->
       </div>
       <button id="hoja-cerrar" class="cerrar" aria-label="Cerrar">✕</button>
@@ -117,6 +121,7 @@
       <label class="campo-linea">Datos
         <select id="graf-conjunto">
           <option value="recientes">Sismos recientes</option>
+          <option value="perfil">Sismos dentro del perfil</option>
 <!--@conjuntos-->
         </select>
       </label>
@@ -125,6 +130,26 @@
         <figure><figcaption>Número acumulado</figcaption><div class="lienzo"><canvas id="g-acum"></canvas></div></figure>
         <figure><figcaption>Frecuencia-magnitud</figcaption><div class="lienzo"><canvas id="g-fm"></canvas></div><p id="texto-b" class="hint"></p></figure>
       </div>
+    </div>
+
+    <div id="tab-perfil" class="tab-cuerpo" hidden>
+      <div class="row perfil-ctrl">
+        <button id="perfil-trazar" class="primary-chico">Trazar en el mapa</button>
+        <label>Ancho a cada lado (km) <input type="number" id="perfil-ancho" value="20" min="1" max="200" step="1"></label>
+<!--@perfilhist-->
+        <button id="perfil-borrar">Borrar</button>
+      </div>
+      <p id="perfil-texto" class="hint"></p>
+      <div class="lienzo alto"><canvas id="g-perfil"></canvas></div>
+    </div>
+
+    <div id="tab-fallas" class="tab-cuerpo" hidden>
+      <div class="row perfil-ctrl">
+        <label>Distancia máxima a la traza (km) <input type="number" id="fallas-radio" value="10" min="1" max="100" step="1"></label>
+        <button id="fallas-calcular" class="primary-chico">Calcular</button>
+      </div>
+      <p class="hint">Cuenta los epicentros de los sismos recientes a esa distancia de cada traza. Que un sismo esté cerca de una falla no significa que esa falla lo generó: para eso hacen falta la profundidad, el mecanismo focal y la geometría de la falla en profundidad.</p>
+      <div id="fallas-tabla"></div>
     </div>
 <!--@cuerpos-->
   </section>
@@ -137,6 +162,7 @@
   <script src="js/analisis.js"></script>
   <script src="js/graficos.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/perfil.js"></script>
 <!--@scripts-->
 </body>
 </html>
