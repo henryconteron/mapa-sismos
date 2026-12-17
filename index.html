@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mapa de sismos recientes · Ecuador</title>
-  <meta name="description" content="Sismos recientes de Ecuador sobre las fallas activas, con gráficos, exportación y enlace con filtros.">
+  <meta name="description" content="Sismos recientes e históricos de Ecuador sobre las fallas activas, con perfiles de profundidad, mecanismos focales, gráficos y modo sin conexión.">
   <meta name="theme-color" content="#0b5cad">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icono-192.png">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="style.css">
@@ -76,7 +79,6 @@
         <label class="check-abajo"><input type="checkbox" id="lyr-hist"> Mostrar</label>
       </div>
       <p class="hint">Catálogo ISC-GEM desde 1904, con magnitudes Mw homogéneas, servido por el USGS. Se dibuja con borde punteado.</p>
-<!--@historico-->
 
       <h3>Mecanismos focales</h3>
       <div class="row">
@@ -88,7 +90,6 @@
         <input type="file" id="file-fm" accept=".csv,.txt,text/csv">
       </label>
       <p class="hint">El CSV necesita columnas lat, lon, rumbo, buz y desliz (también acepta strike, dip, rake o las de Vaca et al. 2019: la_i, lo_i, pf_i, mg_i, az1, dp1, rk1). Prof, mag y fecha son opcionales. Se lee solo en tu navegador, no se sube a ningún lado.</p>
-<!--@mecanismos-->
     </details>
 
     <details>
@@ -97,9 +98,9 @@
         <button id="btn-graficos">Gráficos</button>
         <button id="btn-perfil">Perfil de profundidad</button>
         <button id="btn-fallas">Sismos cerca de fallas</button>
-<!--@perfil-->
-<!--@campo-->
+        <button id="btn-ubicacion">Mi ubicación</button>
       </div>
+      <div id="info-ubicacion" class="hint" hidden></div>
       <h3>Exportar y compartir</h3>
       <div class="botones">
         <button id="btn-csv">CSV</button>
@@ -123,7 +124,6 @@
       <p id="tiempo-texto" class="hint">Mostrando todo.</p>
       <p class="hint">Mueve la barra o dale a reproducir para ver cómo se acumulan los sismos cargados (recientes, históricos y mecanismos).</p>
     </details>
-<!--@tiempo-->
 
     <details>
       <summary>Leyenda</summary>
@@ -146,7 +146,6 @@
         <button role="tab" data-tab="graficos" class="tab activa">Gráficos</button>
         <button role="tab" data-tab="perfil" class="tab">Perfil</button>
         <button role="tab" data-tab="fallas" class="tab">Cerca de fallas</button>
-<!--@tabs-->
       </div>
       <button id="hoja-cerrar" class="cerrar" aria-label="Cerrar">✕</button>
     </div>
@@ -157,7 +156,6 @@
           <option value="recientes">Sismos recientes</option>
           <option value="perfil">Sismos dentro del perfil</option>
           <option value="historicos">Sismicidad histórica (ISC-GEM)</option>
-<!--@conjuntos-->
         </select>
       </label>
       <div class="graficos">
@@ -172,7 +170,6 @@
         <button id="perfil-trazar" class="primary-chico">Trazar en el mapa</button>
         <label>Ancho a cada lado (km) <input type="number" id="perfil-ancho" value="20" min="1" max="200" step="1"></label>
         <label class="check-abajo"><input type="checkbox" id="perfil-hist" checked> Incluir históricos</label>
-<!--@perfilhist-->
         <button id="perfil-borrar">Borrar</button>
       </div>
       <p id="perfil-texto" class="hint"></p>
@@ -187,7 +184,6 @@
       <p class="hint">Cuenta los epicentros de los sismos recientes a esa distancia de cada traza. Que un sismo esté cerca de una falla no significa que esa falla lo generó: para eso hacen falta la profundidad, el mecanismo focal y la geometría de la falla en profundidad.</p>
       <div id="fallas-tabla"></div>
     </div>
-<!--@cuerpos-->
   </section>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -201,6 +197,6 @@
   <script src="js/perfil.js"></script>
   <script src="js/mecanismos.js"></script>
   <script src="js/historico.js"></script>
-<!--@scripts-->
+  <script src="js/campo.js"></script>
 </body>
 </html>

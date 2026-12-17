@@ -311,7 +311,7 @@ async function cargarSismos() {
       Estado.filtros = f;
       dibujarSismos();
       avisarCambio();
-      estado(`Sin conexión: muestro ${guardado.eventos.length} sismos guardados el ${fechaLocal(guardado.guardado)}.`, true);
+      estado(`Sin conexión: muestro ${guardado.eventos.length} sismos guardados (${fechaLocal(guardado.guardado)})`, true);
       return;
     }
   }
