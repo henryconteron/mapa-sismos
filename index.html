@@ -69,6 +69,13 @@
       <label class="file">Cargar otra traza GeoJSON
         <input type="file" id="file-geojson" accept=".geojson,.json,application/geo+json,application/json">
       </label>
+
+      <h3>Sismicidad histórica (ISC-GEM)</h3>
+      <div class="row">
+        <label>M mín <input type="number" id="hist-mag" value="5" min="4.5" max="8" step="0.1"></label>
+        <label class="check-abajo"><input type="checkbox" id="lyr-hist"> Mostrar</label>
+      </div>
+      <p class="hint">Catálogo ISC-GEM desde 1904, con magnitudes Mw homogéneas, servido por el USGS. Se dibuja con borde punteado.</p>
 <!--@historico-->
 
       <h3>Mecanismos focales</h3>
@@ -101,6 +108,21 @@
       </div>
       <p class="hint">Exporta los sismos que se muestran con los filtros actuales. El enlace guarda filtros, capas y vista del mapa.</p>
     </details>
+
+    <details>
+      <summary>Línea de tiempo</summary>
+      <input type="range" id="tiempo" min="0" max="1000" value="1000" aria-label="Mostrar sismos hasta esta fecha">
+      <div class="row tiempo-ctrl">
+        <button id="btn-play">▶ Reproducir</button>
+        <select id="velocidad" aria-label="Velocidad">
+          <option value="200">Lento</option>
+          <option value="80" selected>Normal</option>
+          <option value="25">Rápido</option>
+        </select>
+      </div>
+      <p id="tiempo-texto" class="hint">Mostrando todo.</p>
+      <p class="hint">Mueve la barra o dale a reproducir para ver cómo se acumulan los sismos cargados (recientes, históricos y mecanismos).</p>
+    </details>
 <!--@tiempo-->
 
     <details>
@@ -112,6 +134,7 @@
     <footer class="hint">
       Datos: <a href="https://earthquake.usgs.gov/fdsnws/event/1/" target="_blank" rel="noopener">USGS</a>,
       <a href="https://www.seismicportal.eu/fdsn-wsevent.html" target="_blank" rel="noopener">EMSC</a>,
+      <a href="https://www.isc.ac.uk/iscgem/" target="_blank" rel="noopener">ISC-GEM</a>,
       fallas de <a href="https://github.com/GEMScienceTools/gem-global-active-faults" target="_blank" rel="noopener">GEM GAF-DB</a> (CC BY-SA 4.0).
       Catálogo oficial de Ecuador: <a href="https://www.igepn.edu.ec/portal/sismos/index2.html" target="_blank" rel="noopener">IG-EPN</a>.
     </footer>
@@ -133,6 +156,7 @@
         <select id="graf-conjunto">
           <option value="recientes">Sismos recientes</option>
           <option value="perfil">Sismos dentro del perfil</option>
+          <option value="historicos">Sismicidad histórica (ISC-GEM)</option>
 <!--@conjuntos-->
         </select>
       </label>
@@ -147,6 +171,7 @@
       <div class="row perfil-ctrl">
         <button id="perfil-trazar" class="primary-chico">Trazar en el mapa</button>
         <label>Ancho a cada lado (km) <input type="number" id="perfil-ancho" value="20" min="1" max="200" step="1"></label>
+        <label class="check-abajo"><input type="checkbox" id="perfil-hist" checked> Incluir históricos</label>
 <!--@perfilhist-->
         <button id="perfil-borrar">Borrar</button>
       </div>
@@ -175,6 +200,7 @@
   <script src="js/app.js"></script>
   <script src="js/perfil.js"></script>
   <script src="js/mecanismos.js"></script>
+  <script src="js/historico.js"></script>
 <!--@scripts-->
 </body>
 </html>
