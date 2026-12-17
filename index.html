@@ -70,6 +70,17 @@
         <input type="file" id="file-geojson" accept=".geojson,.json,application/geo+json,application/json">
       </label>
 <!--@historico-->
+
+      <h3>Mecanismos focales</h3>
+      <div class="row">
+        <label>Desde (año) <input type="number" id="fm-desde" value="1976" min="1976" max="2100" step="1"></label>
+        <label>M mín <input type="number" id="fm-mag" value="5" min="3" max="8" step="0.1"></label>
+      </div>
+      <label><input type="checkbox" id="lyr-fm"> Tensores de momento del USGS (hasta 150)</label>
+      <label class="file">Cargar mis mecanismos (CSV)
+        <input type="file" id="file-fm" accept=".csv,.txt,text/csv">
+      </label>
+      <p class="hint">El CSV necesita columnas lat, lon, rumbo, buz y desliz (también acepta strike, dip, rake o las de Vaca et al. 2019: la_i, lo_i, pf_i, mg_i, az1, dp1, rk1). Prof, mag y fecha son opcionales. Se lee solo en tu navegador, no se sube a ningún lado.</p>
 <!--@mecanismos-->
     </details>
 
@@ -163,6 +174,7 @@
   <script src="js/graficos.js"></script>
   <script src="js/app.js"></script>
   <script src="js/perfil.js"></script>
+  <script src="js/mecanismos.js"></script>
 <!--@scripts-->
 </body>
 </html>
