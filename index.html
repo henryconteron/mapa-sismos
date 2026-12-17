@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mapa de sismos recientes · Ecuador</title>
+  <meta name="description" content="Sismos recientes de Ecuador (USGS y EMSC) sobre las fallas activas de la base GEM.">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map" aria-label="Mapa de sismos"></div>
+
+  <button id="toggle-panel" class="panel-toggle" aria-expanded="true" aria-controls="panel">Filtros</button>
+
+  <aside id="panel" class="panel">
+    <header class="panel-head">
+      <h1>Sismos recientes · Ecuador</h1>
+      <p id="status" class="status" role="status">Cargando…</p>
+    </header>
+
+    <section>
+      <h2>Fuentes</h2>
+      <label><input type="checkbox" id="src-usgs" checked> USGS (FDSN)</label>
+      <label><input type="checkbox" id="src-emsc" checked> EMSC (FDSN)</label>
+      <label><input type="checkbox" id="dedupe" checked> Unir eventos repetidos entre fuentes</label>
+    </section>
+
+    <section>
+      <h2>Fecha</h2>
+      <select id="period">
+        <option value="1">Últimas 24 horas</option>
+        <option value="7">Últimos 7 días</option>
+        <option value="30" selected>Últimos 30 días</option>
+        <option value="90">Últimos 90 días</option>
+        <option value="365">Último año</option>
+        <option value="custom">Rango personalizado</option>
+      </select>
+      <div id="custom-dates" class="row" hidden>
+        <label>Desde <input type="date" id="date-from"></label>
+        <label>Hasta <input type="date" id="date-to"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Magnitud mínima: <span id="mag-val">2.5</span></h2>
+      <input type="range" id="mag-min" min="0" max="7" step="0.1" value="2.5">
+    </section>
+
+    <section>
+      <h2>Profundidad (km)</h2>
+      <div class="row">
+        <label>Mín <input type="number" id="depth-min" value="0" min="-5" max="700" step="1"></label>
+        <label>Máx <input type="number" id="depth-max" value="700" min="0" max="700" step="1"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Zona</h2>
+      <select id="region">
+        <option value="ecuador" selected>Ecuador (con costa afuera)</option>
+        <option value="subandina">Zona subandina norte (Napo)</option>
+        <option value="vista">Lo que se ve en el mapa</option>
+      </select>
+    </section>
+
+    <button id="reload" class="primary">Actualizar</button>
+
+    <section>
+      <h2>Capas de fallas</h2>
+      <label><input type="checkbox" id="lyr-gem" checked> Fallas activas (GEM GAF-DB)</label>
+      <label><input type="checkbox" id="lyr-propia" checked> Mi traza (falla_porotoyacu.geojson)</label>
+      <label class="file">Cargar otra traza GeoJSON
+        <input type="file" id="file-geojson" accept=".geojson,.json,application/geo+json,application/json">
+      </label>
+      <p class="hint">El archivo que cargues se dibuja solo en tu navegador; no se sube a ningún lado.</p>
+    </section>
+
+    <section>
+      <h2>Profundidad del hipocentro</h2>
+      <ul id="legend" class="legend"></ul>
+      <p class="hint">El tamaño del círculo crece con la magnitud.</p>
+    </section>
+
+    <footer class="hint">
+      Datos: <a href="https://earthquake.usgs.gov/fdsnws/event/1/" target="_blank" rel="noopener">USGS</a>,
+      <a href="https://www.seismicportal.eu/fdsn-wsevent.html" target="_blank" rel="noopener">EMSC</a>,
+      fallas de <a href="https://github.com/GEMScienceTools/gem-global-active-faults" target="_blank" rel="noopener">GEM GAF-DB</a> (CC BY-SA 4.0).
+      Para el catálogo oficial de Ecuador, revisa el <a href="https://www.igepn.edu.ec/portal/sismos/index2.html" target="_blank" rel="noopener">IG-EPN</a>.
+    </footer>
+  </aside>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>
