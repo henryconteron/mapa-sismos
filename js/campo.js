@@ -9,7 +9,7 @@ Ganchos.respaldo = {
     try {
       const ligeros = eventos.slice(0, 4000).map((e) => ({
         fuente: e.fuente, id: e.id, tiempo: e.tiempo, lat: e.lat, lon: e.lon, prof: e.prof, mag: e.mag,
-        tipoMag: e.tipoMag, lugar: e.lugar, url: e.url, agencia: e.agencia,
+        tipoMag: e.tipoMag, lugar: e.lugar, url: e.url, agencia: e.agencia, ciudad: e.ciudad, revision: e.revision,
         otras: (e.otras || []).map((o) => ({ fuente: o.fuente, url: o.url, mag: o.mag, prof: o.prof }))
       }));
       localStorage.setItem(CLAVE_RESPALDO, JSON.stringify({ guardado: Date.now(), eventos: ligeros }));

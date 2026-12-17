@@ -6,11 +6,11 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 
 ## Qué hace
 
-- Al abrirse, consulta en vivo los sismos de los últimos 30 días en Ecuador (incluida la zona costa afuera).
+- Al abrirse, consulta los sismos de los últimos 30 días en Ecuador (incluida la zona costa afuera) en USGS, EMSC y la copia del IG-EPN.
 - Filtros por fecha (24 h, 7, 30, 90 o 365 días, o un rango propio), magnitud mínima, profundidad y zona (Ecuador completo, zona subandina norte o lo que se ve en el mapa).
 - Color según la profundidad del hipocentro y tamaño según la magnitud.
 - Ventana con magnitud, hora local de Ecuador y UTC, profundidad, coordenadas y enlace a la ficha del evento en la fuente.
-- Une los eventos que aparecen en las dos fuentes (≤ 30 s y ≤ 60 km de diferencia) y guarda el enlace a ambas.
+- Une los eventos que aparecen en varias fuentes (≤ 30 s y ≤ 60 km de diferencia) y guarda el enlace a todas. Si el IG-EPN tiene el evento, se muestra su localización; si no, la de USGS y luego la de EMSC.
 - Capa de fallas activas con su tipo, buzamiento, tasa de deslizamiento y referencia cuando la base las trae.
 - Capa para trazas propias: se lee del archivo `data/falla_porotoyacu.geojson` o se carga cualquier GeoJSON desde el panel (se dibuja solo en el navegador).
 
@@ -50,14 +50,25 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 |---|---|---|
 | Sismos | [USGS, servicio FDSN de eventos](https://earthquake.usgs.gov/fdsnws/event/1/) | Consulta en vivo, GeoJSON, sin clave |
 | Sismos | [EMSC, Seismic Portal FDSN](https://www.seismicportal.eu/fdsn-wsevent.html) | Consulta en vivo, GeoJSON, sin clave |
+| Sismos | [IG-EPN, últimos sismos](https://www.igepn.edu.ec/portal/sismos/index2.html) | Copia automática cada 30 minutos (ver abajo) |
 | Fallas activas | [GEM Global Active Faults Database (GAF-DB)](https://github.com/GEMScienceTools/gem-global-active-faults) | Recorte para Ecuador en `data/fallas_gem_ecuador.geojson` |
 | Sismos históricos | [ISC-GEM](https://www.isc.ac.uk/iscgem/), consultado a través del servicio FDSN de USGS (`catalog=iscgem`) | Consulta en vivo |
 | Mecanismos focales | Tensores de momento de USGS (`producttype=moment-tensor`) | Consulta en vivo |
 | Mapas base | OpenStreetMap, OpenTopoMap, Esri World Imagery | Teselas públicas |
 
-**IG-EPN:** el catálogo oficial de Ecuador es el del [Instituto Geofísico de la EPN](https://www.igepn.edu.ec/portal/sismos/index2.html). Por ahora no se encontró un servicio público de datos (JSON o FDSN) que el navegador pueda leer directamente desde otra página, así que no se consulta aquí. Si el IG-EPN publica uno, se puede sumar como una tercera fuente en `js/fuentes.js` siguiendo el mismo patrón de `cargarUSGS` y `cargarEMSC`.
+### Sismos del IG-EPN
 
-Las localizaciones y magnitudes de USGS y EMSC pueden diferir de las del IG-EPN, sobre todo para sismos pequeños.
+El catálogo oficial de Ecuador es el del [Instituto Geofísico de la EPN](https://www.igepn.edu.ec/portal/sismos/index2.html), pero no tiene un servicio de datos que otra página pueda leer. Por eso el sitio se publica con GitHub Actions (`.github/workflows/pages.yml`): cada 30 minutos, y en cada cambio del código, `scripts/igepn.mjs` lee la tabla pública de últimos sismos del IG-EPN, la une con la copia ya publicada y deja el resultado en `data/igepn.json` dentro del sitio. Esa copia no se guarda en el repositorio.
+
+- La tabla del IG-EPN muestra sus 50 sismos más recientes. La copia empieza a acumular desde que se activa y guarda hasta 400 días.
+- Si el IG-EPN cambia el formato de su página, la lectura falla, el mapa sigue mostrando la última copia buena y lo indica en la barra de estado.
+- GitHub apaga los flujos programados de un repositorio público tras 60 días sin actividad; se reactivan desde la pestaña Actions.
+- Los horarios de GitHub Actions pueden retrasarse varios minutos en momentos de mucha carga.
+- Los datos son del IG-EPN, que no publica una licencia para ellos. Para usos formales, consulta su catálogo oficial.
+
+Para que funcione, en *Settings > Pages* la opción *Source* debe estar en **GitHub Actions**.
+
+Las localizaciones y magnitudes de USGS y EMSC pueden diferir de las del IG-EPN, sobre todo para sismos pequeños. El IG-EPN usa sobre todo magnitud local (MLv), así que mezclar fuentes en el gráfico frecuencia-magnitud mezcla tipos de magnitud.
 
 ### Fallas (GEM GAF-DB)
 
@@ -79,13 +90,14 @@ Cita: Vaca, S., Vallée, M., Nocquet, J.-M., y Alvarado, A. (2019). Active defor
 |---|---|
 | `index.html`, `style.css` | Página y estilos |
 | `js/util.js` | Funciones comunes (colores, fechas, distancias, descargas) |
-| `js/fuentes.js` | Consultas a USGS, EMSC e ISC-GEM, y unión de eventos repetidos |
+| `js/fuentes.js` | Consultas a USGS, EMSC, ISC-GEM y la copia del IG-EPN, y unión de eventos repetidos |
 | `js/analisis.js` | Proyección, índice de fallas, distancias a trazas, perfil, Mc y valor b |
 | `js/beachball.js` | Cálculo y dibujo de mecanismos focales |
 | `js/graficos.js` | Gráficos en canvas |
 | `js/app.js` | Mapa, filtros, ventanas, exportación y enlace |
 | `js/perfil.js`, `js/mecanismos.js`, `js/historico.js`, `js/campo.js` | Cada mejora por separado |
 | `sw.js`, `manifest.webmanifest` | Funcionamiento sin conexión e instalación como app |
+| `scripts/igepn.mjs`, `.github/workflows/pages.yml` | Copia automática de los sismos del IG-EPN y publicación del sitio |
 
 ## Traza de la Falla Porotoyacu
 
@@ -120,7 +132,7 @@ Abre una terminal en la carpeta del proyecto y sirve los archivos, por ejemplo:
 python3 -m http.server 8000
 ```
 
-Luego entra a http://localhost:8000. Abrir `index.html` directamente con doble clic no carga las capas de `data/` ni el modo sin conexión, por las restricciones del navegador.
+Luego entra a http://localhost:8000. En local no hay copia del IG-EPN; para generarla, ejecuta `node scripts/igepn.mjs .` (necesita Node 18 o más reciente). Abrir `index.html` directamente con doble clic no carga las capas de `data/` ni el modo sin conexión, por las restricciones del navegador.
 
 ## Licencia
 

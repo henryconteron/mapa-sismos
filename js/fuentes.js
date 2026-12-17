@@ -78,6 +78,42 @@ async function cargarEMSC(f) {
 
 // Une eventos que parecen el mismo sismo en dos fuentes (≤ 30 s y ≤ 60 km).
 // Se conserva el de USGS y se guarda el enlace del otro.
+// IG-EPN: no tiene servicio de datos; GitHub Actions copia su tabla pública de últimos sismos
+// cada media hora y la publica junto al mapa en data/igepn.json (ver scripts/igepn.mjs).
+const IGEPN_JSON = 'data/igepn.json';
+let IGEPN_INFO = null;
+
+async function cargarIGEPN(f) {
+  const resp = await fetch(IGEPN_JSON, { cache: 'no-cache' });
+  if (!resp.ok) throw new Error('todavía no hay copia del IG-EPN (' + resp.status + ')');
+  const datos = await resp.json();
+  IGEPN_INFO = { lectura: datos.ultimaLecturaOK ? Date.parse(datos.ultimaLecturaOK) : null, error: datos.error || null };
+  const z = f.zona;
+  const t0 = f.inicio.getTime();
+  const t1 = f.fin.getTime();
+  return (datos.eventos || [])
+    .filter((e) => e.tiempo >= t0 && e.tiempo <= t1 &&
+      e.lat >= z.minlat && e.lat <= z.maxlat && e.lon >= z.minlon && e.lon <= z.maxlon)
+    .map((e) => ({
+      fuente: 'IG-EPN',
+      id: e.id,
+      tiempo: e.tiempo,
+      lat: e.lat,
+      lon: e.lon,
+      prof: e.prof,
+      mag: e.mag,
+      tipoMag: e.tipoMag,
+      lugar: e.region,
+      ciudad: e.ciudad,
+      revision: e.estado,
+      url: e.url,
+      otras: []
+    }));
+}
+
+// Al unir repetidos se queda el evento de la fuente local (IG-EPN), luego USGS y al final EMSC
+const PRIORIDAD_FUENTE = { 'IG-EPN': 0, USGS: 1, EMSC: 2 };
+
 function unirRepetidos(eventos) {
   const ordenados = [...eventos].sort((a, b) => a.tiempo - b.tiempo);
   const fuera = new Set();
@@ -89,7 +125,9 @@ function unirRepetidos(eventos) {
       if (b.tiempo - a.tiempo > 30000) break;
       if (fuera.has(b) || b.fuente === a.fuente) continue;
       if (distanciaKm(a.lat, a.lon, b.lat, b.lon) <= 60) {
-        const [queda, sale] = a.fuente === 'USGS' ? [a, b] : [b, a];
+        const pa = PRIORIDAD_FUENTE[a.fuente] ?? 9;
+        const pb = PRIORIDAD_FUENTE[b.fuente] ?? 9;
+        const [queda, sale] = pa <= pb ? [a, b] : [b, a];
         queda.otras.push(sale);
         fuera.add(sale);
         if (sale === a) break;
