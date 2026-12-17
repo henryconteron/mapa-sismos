@@ -48,7 +48,7 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 ### Volcanes, placa subducida y geología
 
 - **Volcanes del Holoceno** (Smithsonian GVP) de Ecuador continental, el sur de Colombia y Galápagos, con su tipo, altura y última erupción conocida. El color separa los que erupcionaron desde 1900, los que lo hicieron antes y los que no tienen fecha. La ventana de cada volcán cuenta los sismos recientes a ≤ 15 km. En el perfil, los volcanes de la franja aparecen sobre el relieve.
-- **Placa de Nazca subducida (Slab2)**: curvas de profundidad del techo de la placa en el mapa y su trazo en el perfil; la ventana de cada sismo dice a qué profundidad está la placa debajo y si el sismo queda cerca de la interfaz, dentro de la placa o en la placa superior. La opción aparece solo cuando el archivo `data/slab2_ecuador.json` está en el repositorio.
+- **Placa de Nazca subducida (Slab2)**: curvas de profundidad del techo de la placa en el mapa y su trazo en el perfil; la ventana de cada sismo dice a qué profundidad está la placa debajo y si el sismo queda cerca de la interfaz, dentro de la placa o en la placa superior. Las curvas vienen de `sam_slab2_dep_02.23.18_contours` (cada 20 km, entre 7° S y 3° N y entre 85° O y 72° O); la profundidad en cada punto se interpola entre curvas en una grilla de 0.1°, así que es aproximada.
 - **Mapa geológico** (Macrostrat): al tocar el mapa con la capa activa se ve la unidad, su litología, edad y fuente. Para Ecuador la fuente es el mapa geológico de Sudamérica a escala 1:5 000 000 (CGMW), así que sirve como contexto regional, no para trabajo de detalle.
 - **Relieve sombreado** (Esri World Hillshade) que se mezcla con el mapa base para resaltar la morfología.
 
@@ -79,7 +79,7 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 | Mapas base | OpenStreetMap, OpenTopoMap, Esri World Imagery | Teselas públicas |
 | Relieve del perfil | SRTM y GMTED2010 (USGS), servidos como [Terrain Tiles en AWS](https://registry.opendata.aws/terrain-tiles/) (formato Terrarium) | Teselas públicas, leídas en el navegador |
 | Volcanes | [Smithsonian Global Volcanism Program, Volcanoes of the World](https://volcano.si.edu/) | Recorte en `data/volcanes_gvp.geojson` |
-| Placa subducida | [Slab2](https://www.sciencebase.gov/catalog/item/5aa1b00ee4b0b1c392e86467) (USGS) | Recorte en `data/slab2_ecuador.json` cuando esté disponible |
+| Placa subducida | [Slab2](https://www.sciencebase.gov/catalog/item/5aa1b00ee4b0b1c392e86467) (USGS) | Recorte en `data/slab2_ecuador.json` |
 | Geología | [Macrostrat](https://macrostrat.org/) (mapa geológico de Sudamérica 1:5M, CGMW) | Teselas y consulta en vivo |
 | Relieve sombreado | Esri World Hillshade | Teselas públicas |
 | Réplicas | USGS, servicio FDSN de eventos | Consulta en vivo |

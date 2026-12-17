@@ -18,6 +18,7 @@ function cargarSlab() {
 function dibujarSlab() {
   capaSlab.clearLayers();
   if (!Slab.datos) return;
+  setTimeout(() => { if (typeof actualizarLeyenda === 'function') actualizarLeyenda(); }, 0);
   for (const f of Slab.datos.contornos.features) {
     const prof = f.properties.prof;
     const mayor = prof % 50 === 0;
@@ -63,7 +64,8 @@ Ganchos.popupSismo.push((e) => {
   const p = profSlab(e.lat, e.lon);
   if (!Number.isFinite(p)) return '';
   const d = e.prof - p;
-  const rel = Math.abs(d) <= 15 ? 'cerca del techo de la placa (posible sismo de interfase o intraplaca)'
+  const rel = Math.abs(d) <= 15
+    ? (p <= 60 ? 'cerca del contacto entre las dos placas (posible sismo de interfase)' : 'cerca del techo de la placa subducida')
     : d > 0 ? 'dentro de la placa subducida' : 'en la placa de arriba (corteza o manto continental)';
   return `<p class="nota">Slab2: el techo de la placa de Nazca está a ~${Math.round(p)} km aquí; este sismo queda ${Math.abs(Math.round(d))} km ${d >= 0 ? 'más abajo' : 'más arriba'}, ${rel}. Es orientativo: la incertidumbre de Slab2 y de la profundidad del sismo puede ser de 10 km o más.</p>`;
 });
