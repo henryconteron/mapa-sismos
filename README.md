@@ -9,7 +9,7 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 - Al abrirse, consulta en vivo los sismos de los últimos 30 días en Ecuador (incluida la zona costa afuera).
 - Filtros por fecha (24 h, 7, 30, 90 o 365 días, o un rango propio), magnitud mínima, profundidad y zona (Ecuador completo, zona subandina norte o lo que se ve en el mapa).
 - Color según la profundidad del hipocentro y tamaño según la magnitud.
-- Leyenda abajo a la derecha que cambia sola: muestra solo las capas que están activas y tienen algo dibujado (sismos, históricos, mecanismos, fallas, perfil, ubicación).
+- Leyenda abajo a la derecha que cambia sola: muestra solo las capas que están activas y tienen algo dibujado (sismos, históricos, mecanismos, volcanes, placa, réplicas, fallas, perfil, medición, ubicación).
 - Ventana con magnitud, hora local de Ecuador y UTC, profundidad, coordenadas y enlace a la ficha del evento en la fuente.
 - Une los eventos que aparecen en las dos fuentes (≤ 30 s y ≤ 60 km de diferencia) y guarda el enlace a ambas.
 - Capa de fallas activas con su tipo, buzamiento, tasa de deslizamiento y referencia cuando la base las trae.
@@ -45,6 +45,28 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 - Guarda las zonas del mapa base que ya se vieron (hasta unas 800 teselas). No descarga zonas por adelantado: para tener una zona en campo, recórrela antes con conexión a los niveles de acercamiento que vayas a usar. Si un servidor de mapas no lo permite, esa capa no queda guardada.
 - **Mi ubicación** usa el GPS del celular y muestra las trazas de falla más cercanas y los sismos cargados a ≤ 25 km.
 
+### Volcanes, placa subducida y geología
+
+- **Volcanes del Holoceno** (Smithsonian GVP) de Ecuador continental, el sur de Colombia y Galápagos, con su tipo, altura y última erupción conocida. El color separa los que erupcionaron desde 1900, los que lo hicieron antes y los que no tienen fecha. La ventana de cada volcán cuenta los sismos recientes a ≤ 15 km. En el perfil, los volcanes de la franja aparecen sobre el relieve.
+- **Placa de Nazca subducida (Slab2)**: curvas de profundidad del techo de la placa en el mapa y su trazo en el perfil; la ventana de cada sismo dice a qué profundidad está la placa debajo y si el sismo queda cerca de la interfaz, dentro de la placa o en la placa superior. La opción aparece solo cuando el archivo `data/slab2_ecuador.json` está en el repositorio.
+- **Mapa geológico** (Macrostrat): al tocar el mapa con la capa activa se ve la unidad, su litología, edad y fuente. Para Ecuador la fuente es el mapa geológico de Sudamérica a escala 1:5 000 000 (CGMW), así que sirve como contexto regional, no para trabajo de detalle.
+- **Relieve sombreado** (Esri World Hillshade) que se mezcla con el mapa base para resaltar la morfología.
+
+### Herramientas de medición
+
+- **Medir distancia**: se tocan puntos en el mapa y se ve la distancia de cada tramo (sobre la esfera), su rumbo y el total.
+- **Coordenadas**: al tocar un punto se ven sus coordenadas en decimal, grados-minutos-segundos y UTM (WGS84, con zona y hemisferio), y la altura del terreno según SRTM (±10–20 m).
+- **PNG**: el perfil y los gráficos se descargan como imagen, con título, fecha y fuentes.
+
+### Réplicas y ley de Omori
+
+- En la ventana de un sismo de M ≥ 4.5 hay un botón «Analizar réplicas»; también se puede elegir uno de la lista en la pestaña Réplicas.
+- La ventana de búsqueda por defecto es la de Gardner y Knopoff (1974) para esa magnitud, y se puede cambiar. Las réplicas se piden al USGS y se dibujan en el mapa.
+- Ajusta la **ley de Omori modificada**, n(t) = K / (t + c)^p, por máxima verosimilitud (Ogata, 1983), con errores estándar a partir de la matriz de información. Solo usa réplicas sobre la magnitud de completitud.
+- Muestra la réplica mayor y su diferencia con el principal (ley de Båth, típica ≈ 1.2) y el valor b de la secuencia.
+- Para secuencias de menos de un año con un ajuste razonable, calcula la probabilidad de réplicas en los próximos 7 días con el modelo genérico de Reasenberg y Jones (1989). Es un cálculo de referencia, no un pronóstico oficial.
+- El catálogo del USGS en Ecuador suele estar completo solo desde M 4 aprox., así que en secuencias pequeñas hay pocas réplicas para ajustar.
+
 ## Fuentes de datos
 
 | Dato | Fuente | Acceso |
@@ -56,6 +78,11 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 | Mecanismos focales | Tensores de momento de USGS (`producttype=moment-tensor`) | Consulta en vivo |
 | Mapas base | OpenStreetMap, OpenTopoMap, Esri World Imagery | Teselas públicas |
 | Relieve del perfil | SRTM y GMTED2010 (USGS), servidos como [Terrain Tiles en AWS](https://registry.opendata.aws/terrain-tiles/) (formato Terrarium) | Teselas públicas, leídas en el navegador |
+| Volcanes | [Smithsonian Global Volcanism Program, Volcanoes of the World](https://volcano.si.edu/) | Recorte en `data/volcanes_gvp.geojson` |
+| Placa subducida | [Slab2](https://www.sciencebase.gov/catalog/item/5aa1b00ee4b0b1c392e86467) (USGS) | Recorte en `data/slab2_ecuador.json` cuando esté disponible |
+| Geología | [Macrostrat](https://macrostrat.org/) (mapa geológico de Sudamérica 1:5M, CGMW) | Teselas y consulta en vivo |
+| Relieve sombreado | Esri World Hillshade | Teselas públicas |
+| Réplicas | USGS, servicio FDSN de eventos | Consulta en vivo |
 
 **IG-EPN:** el catálogo oficial de Ecuador es el del [Instituto Geofísico de la EPN](https://www.igepn.edu.ec/portal/sismos/index2.html). Por ahora no se encontró un servicio público de datos (JSON o FDSN) que el navegador pueda leer directamente desde otra página, así que no se consulta aquí. Si el IG-EPN publica uno, se puede sumar como una tercera fuente en `js/fuentes.js` siguiendo el mismo patrón de `cargarUSGS` y `cargarEMSC`.
 
@@ -75,6 +102,27 @@ El catálogo de mecanismos focales de Vaca et al. (2019) en [Mendeley Data](http
 
 Cita: Vaca, S., Vallée, M., Nocquet, J.-M., y Alvarado, A. (2019). Active deformation in Ecuador enlightened by a new waveform-based catalog of earthquake focal mechanisms. *Journal of South American Earth Sciences*, 93. Datos: https://doi.org/10.17632/js6dd6skfp.1
 
+### Volcanes (Smithsonian GVP)
+
+`data/volcanes_gvp.geojson` tiene 43 volcanes del Holoceno con número, nombre, país, tipo, última erupción (años negativos: antes de Cristo) y altura. Los datos del GVP son de dominio público (CC0); se pide citarlos:
+
+Global Volcanism Program, 2026. Volcanoes of the World (v. 5.4.1; 15 Nov 2026). Distributed by Smithsonian Institution. https://doi.org/10.5479/si.GVP.VOTW5-2026.5.4
+
+### Slab2
+
+Hayes, G. P., Moore, G. L., Portner, D. E., Hearne, M., Flamme, H., Furtney, M., y Smoczyk, G. M. (2018). Slab2, a comprehensive subduction zone geometry model. *Science*, 362(6410), 58–61. https://doi.org/10.1126/science.aat4723 (datos del USGS, dominio público).
+
+### Geología (Macrostrat)
+
+Las teselas y la consulta de unidades son de Macrostrat, bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Peters, S. E., Husson, J. M., y Czaplewski, J. (2018). Macrostrat: a platform for geological data integration and deep-time Earth crust research. *Geochemistry, Geophysics, Geosystems*, 19, 1393–1409. https://doi.org/10.1029/2018GC007467
+
+### Métodos de réplicas
+
+- Gardner, J. K., y Knopoff, L. (1974). Is the sequence of earthquakes in Southern California, with aftershocks removed, Poissonian? *Bulletin of the Seismological Society of America*, 64(5), 1363–1367.
+- Ogata, Y. (1983). Estimation of the parameters in the modified Omori formula for aftershock frequencies by the maximum likelihood procedure. *Journal of Physics of the Earth*, 31, 115–124.
+- Reasenberg, P. A., y Jones, L. M. (1989). Earthquake hazard after a mainshock in California. *Science*, 243, 1173–1176.
+- Båth, M. (1965). Lateral inhomogeneities of the upper mantle. *Tectonophysics*, 2, 483–514.
+
 ## Estructura del código
 
 | Archivo | Qué hace |
@@ -88,6 +136,9 @@ Cita: Vaca, S., Vallée, M., Nocquet, J.-M., y Alvarado, A. (2019). Active defor
 | `js/app.js` | Mapa, filtros, ventanas, exportación y enlace |
 | `js/topografia.js` | Relieve a lo largo del perfil a partir de las teselas de elevación |
 | `js/perfil.js`, `js/mecanismos.js`, `js/historico.js`, `js/campo.js` | Cada mejora por separado |
+| `js/volcanes.js`, `js/slab.js`, `js/geologia.js` | Volcanes, placa subducida, mapa geológico y relieve sombreado |
+| `js/medicion.js` | Distancias, rumbos, coordenadas UTM y descarga en PNG |
+| `js/replicas.js` | Ventana de réplicas, ajuste de Omori, Båth y probabilidad de Reasenberg y Jones |
 | `js/leyenda.js` | Leyenda automática del mapa |
 | `sw.js`, `manifest.webmanifest` | Funcionamiento sin conexión e instalación como app |
 
@@ -128,4 +179,4 @@ Luego entra a http://localhost:8000. Abrir `index.html` directamente con doble c
 
 ## Licencia
 
-Código bajo licencia [MIT](LICENSE). Los datos de fallas en `data/fallas_gem_ecuador.geojson` siguen la licencia CC BY-SA 4.0 de la GEM GAF-DB.
+Código bajo licencia [MIT](LICENSE). Los datos de fallas en `data/fallas_gem_ecuador.geojson` siguen la licencia CC BY-SA 4.0 de la GEM GAF-DB. Los volcanes en `data/volcanes_gvp.geojson` vienen del Smithsonian GVP (CC0).

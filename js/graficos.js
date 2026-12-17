@@ -179,6 +179,17 @@ function graficoFM(lienzo, eventos) {
   return { puntos: salida, est };
 }
 
+function trianguloVolcan(ctx, x, y, v) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - 10); ctx.lineTo(x + 6, y); ctx.lineTo(x - 6, y); ctx.closePath();
+  ctx.fillStyle = typeof colorVolcan === 'function' ? colorVolcan(v) : '#c0392b';
+  ctx.strokeStyle = '#222'; ctx.lineWidth = 1;
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#1d232a';
+  if (y < 26) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(v.nombre, x + 8, y - 4); }
+  else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(v.nombre, x, y - 11); }
+}
+
 function graficoPerfil(lienzo, perfil, relieve) {
   const { ctx, w, h } = prepararLienzo(lienzo);
   if (!perfil) return mensajeVacio(ctx, w, h, 'Traza un perfil en el mapa');
@@ -242,6 +253,14 @@ function graficoPerfil(lienzo, perfil, relieve) {
     }
     ctx.restore();
     ctx.lineWidth = 1;
+    // Volcanes de la franja, sobre el relieve
+    for (const p of perfil.volcanes || []) {
+      const k = Math.round((p.along / perfil.longitud) * (topo.dist.length - 1));
+      const a = topo.alt[Math.max(0, Math.min(topo.alt.length - 1, k))];
+      const x = tx(p.along), y = Number.isFinite(a) ? Math.max(area.y + 9, ty(a)) : area.y + 9;
+      trianguloVolcan(ctx, x, y, p.v);
+      salida.push({ x, y: y - 5, texto: `Volcán ${p.v.nombre} (${p.v.elev} m), a ${Math.abs(p.perp).toFixed(1)} km de la línea` });
+    }
     // Exageración vertical
     const kmPorPxX = perfil.longitud / area.w;
     const kmPorPxY = (y1 - y0) / 1000 / area.h;
@@ -257,7 +276,9 @@ function graficoPerfil(lienzo, perfil, relieve) {
 
   // ---- Panel de profundidad ----
   const conProf = perfil.dentro.filter((p) => Number.isFinite(p.e.prof));
-  const profMax = Math.max(10, ...conProf.map((p) => p.e.prof));
+  const slab = perfil.slab && perfil.slab.length ? perfil.slab : null;
+  const profSlab = slab ? Math.max(...slab.map((q) => q.prof)) : 0;
+  const profMax = Math.min(700, Math.max(10, profSlab * 1.05, ...conProf.map((p) => p.e.prof)));
   const yMax = marcasBonitas(0, profMax * 1.05, 5).slice(-1)[0] || profMax;
   const { tx, ty, area } = ejes(ctx, w, h, 0, perfil.longitud, -5, Math.max(yMax, profMax), {
     invertirY: true, etiquetaX: 'Distancia desde A (km)', etiquetaY: 'Profundidad (km)',
@@ -271,6 +292,33 @@ function graficoPerfil(lienzo, perfil, relieve) {
     if (!topo) salida.push({ x, y: area.y + 4, texto: `Cruce con ${c.nombre} (${c.along.toFixed(1)} km)` });
   }
   ctx.lineWidth = 1;
+  // Techo de la placa subducida (Slab2)
+  if (slab) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(area.x, area.y, area.w, area.h); ctx.clip();
+    ctx.beginPath();
+    let primero = true;
+    for (const q of slab) {
+      if (!Number.isFinite(q.prof)) { primero = true; continue; }
+      if (primero) ctx.moveTo(tx(q.along), ty(q.prof)); else ctx.lineTo(tx(q.along), ty(q.prof));
+      primero = false;
+    }
+    ctx.strokeStyle = '#3d4b57'; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.stroke();
+    ctx.restore();
+    ctx.lineWidth = 1;
+    const paso = Math.max(1, Math.floor(slab.length / 40));
+    for (let i = 0; i < slab.length; i += paso) {
+      const q = slab[i];
+      if (Number.isFinite(q.prof)) salida.push({ x: tx(q.along), y: ty(q.prof), texto: `Techo de la placa de Nazca (Slab2): ${Math.round(q.prof)} km a ${q.along.toFixed(0)} km desde A` });
+    }
+  }
+  if (!topo) {
+    for (const p of perfil.volcanes || []) {
+      const x = tx(p.along), y = ty(0) - 1;
+      trianguloVolcan(ctx, x, y, p.v);
+      salida.push({ x, y: y - 5, texto: `Volcán ${p.v.nombre} (${p.v.elev} m), a ${Math.abs(p.perp).toFixed(1)} km de la línea` });
+    }
+  }
   const orden = [...conProf].sort((a, b) => (b.e.mag ?? 0) - (a.e.mag ?? 0));
   for (const p of orden) {
     const x = tx(p.along), y = ty(p.e.prof);

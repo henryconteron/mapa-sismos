@@ -113,3 +113,26 @@ footer.hint { border-top: 1px solid #e3e7eb; padding-top: 8px; }
 body.con-hoja .leaflet-bottom.leaflet-right { bottom: calc(46% + 14px); }
 body.con-hoja .leyenda-mapa { max-height: 30vh; }
 @media (max-width: 640px) { body.con-hoja .leaflet-bottom.leaflet-right { bottom: 55%; } }
+
+/* Volcanes */
+.icono-volcan { background: none; border: none; }
+.icono-volcan svg { display: block; filter: drop-shadow(0 0 1px rgba(255,255,255,.9)); }
+
+/* Unidad geológica */
+.muestra-color { display: inline-block; width: 12px; height: 12px; border: 1px solid #4a5560; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+
+/* Medición */
+.caja-medicion { background: #fff; padding: 8px 10px; border-radius: 6px; box-shadow: 0 1px 5px rgba(0,0,0,.35); font: 12px/1.4 system-ui, sans-serif; max-width: 280px; }
+.caja-medicion button { font-size: 12px; margin-top: 4px; }
+.tabla-medicion { border-collapse: collapse; margin: 4px 0; width: 100%; }
+.tabla-medicion th, .tabla-medicion td { padding: 1px 4px; text-align: left; border-bottom: 1px solid #e3e7ea; }
+.tabla-medicion .num { text-align: right; }
+.copiar-coord { margin-top: 4px; }
+
+/* Réplicas */
+.icono-principal { background: none; border: none; color: #6b3fa0; font-size: 22px; line-height: 22px; text-align: center; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.tabla-replicas { border-collapse: collapse; margin: 6px 0; font-size: 13px; }
+.tabla-replicas td { padding: 3px 8px 3px 0; vertical-align: top; border-bottom: 1px solid #e3e7ea; }
+.tabla-replicas td:first-child { color: #5f6b75; white-space: nowrap; }
+#rep-principal { max-width: 100%; }
+label.ancho { flex: 1 1 260px; }

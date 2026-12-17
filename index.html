@@ -69,6 +69,11 @@
       <summary>Capas</summary>
       <label><input type="checkbox" id="lyr-gem" checked> Fallas activas (GEM GAF-DB)</label>
       <label><input type="checkbox" id="lyr-propia" checked> Mi traza (falla_porotoyacu.geojson)</label>
+      <label><input type="checkbox" id="lyr-volc" checked> Volcanes del Holoceno (Smithsonian GVP)</label>
+      <label id="fila-slab" hidden><input type="checkbox" id="lyr-slab"> Placa subducida (Slab2, USGS)</label>
+      <label><input type="checkbox" id="lyr-geo"> Mapa geológico (Macrostrat)</label>
+      <label><input type="checkbox" id="lyr-sombra"> Relieve sombreado</label>
+      <p class="hint">El mapa geológico es de escala pequeña (Mapa Geológico de Sudamérica 1:5 000 000): sirve para ubicarse, no para trabajo de detalle. Toca el mapa con la capa activa para ver la unidad.</p>
       <label class="file">Cargar otra traza GeoJSON
         <input type="file" id="file-geojson" accept=".geojson,.json,application/geo+json,application/json">
       </label>
@@ -99,6 +104,9 @@
         <button id="btn-perfil">Perfil de profundidad</button>
         <button id="btn-fallas">Sismos cerca de fallas</button>
         <button id="btn-ubicacion">Mi ubicación</button>
+        <button id="btn-medir">Medir distancia</button>
+        <button id="btn-coord">Coordenadas</button>
+        <button id="btn-replicas">Réplicas</button>
       </div>
       <div id="info-ubicacion" class="hint" hidden></div>
       <h3>Exportar y compartir</h3>
@@ -131,6 +139,7 @@
       <a href="https://www.isc.ac.uk/iscgem/" target="_blank" rel="noopener">ISC-GEM</a>,
       fallas de <a href="https://github.com/GEMScienceTools/gem-global-active-faults" target="_blank" rel="noopener">GEM GAF-DB</a> (CC BY-SA 4.0).
       Relieve del perfil: SRTM y GMTED2010 (USGS) vía <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>.
+      Volcanes: <a href="https://volcano.si.edu/" target="_blank" rel="noopener">Smithsonian GVP</a> (CC0). Geología: <a href="https://macrostrat.org/" target="_blank" rel="noopener">Macrostrat</a> (CC BY 4.0). Relieve sombreado: Esri.
       Catálogo oficial de Ecuador: <a href="https://www.igepn.edu.ec/portal/sismos/index2.html" target="_blank" rel="noopener">IG-EPN</a>.
     </footer>
   </aside>
@@ -141,6 +150,7 @@
         <button role="tab" data-tab="graficos" class="tab activa">Gráficos</button>
         <button role="tab" data-tab="perfil" class="tab">Perfil</button>
         <button role="tab" data-tab="fallas" class="tab">Cerca de fallas</button>
+        <button role="tab" data-tab="replicas" class="tab">Réplicas</button>
       </div>
       <button id="hoja-cerrar" class="cerrar" aria-label="Cerrar">✕</button>
     </div>
@@ -151,8 +161,10 @@
           <option value="recientes">Sismos recientes</option>
           <option value="perfil">Sismos dentro del perfil</option>
           <option value="historicos">Sismicidad histórica (ISC-GEM)</option>
+          <option value="replicas">Réplicas analizadas</option>
         </select>
       </label>
+      <button id="btn-png-graficos">Descargar PNG</button>
       <div class="graficos">
         <figure><figcaption>Magnitud en el tiempo</figcaption><div class="lienzo"><canvas id="g-magt"></canvas></div></figure>
         <figure><figcaption>Número acumulado</figcaption><div class="lienzo"><canvas id="g-acum"></canvas></div></figure>
@@ -166,6 +178,7 @@
         <label>Ancho a cada lado (km) <input type="number" id="perfil-ancho" value="20" min="1" max="200" step="1"></label>
         <label class="check-abajo"><input type="checkbox" id="perfil-hist" checked> Incluir históricos</label>
         <button id="perfil-borrar">Borrar</button>
+        <button id="btn-png-perfil">PNG</button>
       </div>
       <p id="perfil-texto" class="hint"></p>
       <div class="lienzo alto"><canvas id="g-perfil"></canvas></div>
@@ -179,6 +192,21 @@
       <p class="hint">Cuenta los epicentros de los sismos recientes a esa distancia de cada traza. Que un sismo esté cerca de una falla no significa que esa falla lo generó: para eso hacen falta la profundidad, el mecanismo focal y la geometría de la falla en profundidad.</p>
       <div id="fallas-tabla"></div>
     </div>
+
+    <div id="tab-replicas" class="tab-cuerpo" hidden>
+      <div class="row perfil-ctrl">
+        <label class="ancho">Sismo principal <select id="rep-principal"></select></label>
+        <label>Radio (km) <input type="number" id="rep-radio" value="50" min="1" max="1000" step="1"></label>
+        <label>Días <input type="number" id="rep-dias" value="100" min="1" max="3650" step="1"></label>
+        <label>M mín. <input type="number" id="rep-mmin" value="2.5" min="0" max="7" step="0.1"></label>
+        <button id="rep-analizar" class="primary-chico">Analizar</button>
+      </div>
+      <div id="rep-texto"></div>
+      <div class="graficos">
+        <figure><figcaption>Tasa de réplicas y ajuste de Omori</figcaption><div class="lienzo"><canvas id="g-rep-tasa"></canvas></div></figure>
+        <figure><figcaption>Réplicas acumuladas (línea discontinua: modelo)</figcaption><div class="lienzo"><canvas id="g-rep-acum"></canvas></div></figure>
+      </div>
+    </div>
   </section>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -191,9 +219,14 @@
   <script src="js/app.js"></script>
   <script src="js/topografia.js"></script>
   <script src="js/perfil.js"></script>
+  <script src="js/volcanes.js"></script>
+  <script src="js/slab.js"></script>
+  <script src="js/geologia.js"></script>
   <script src="js/mecanismos.js"></script>
   <script src="js/historico.js"></script>
   <script src="js/campo.js"></script>
+  <script src="js/medicion.js"></script>
+  <script src="js/replicas.js"></script>
   <script src="js/leyenda.js"></script>
 </body>
 </html>

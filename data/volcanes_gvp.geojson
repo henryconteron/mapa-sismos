@@ -1,0 +1,780 @@
+{
+"type": "FeatureCollection",
+"fuente": "Global Volcanism Program, 2026. Volcanoes of the World (v. 5.4.1; 15 Nov 2026). Smithsonian Institution. https://doi.org/10.5479/si.GVP.VOTW5-2026.5.4 (CC0)",
+"features": [
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-86.15,
+0.792
+]
+},
+"properties": {
+"numero": 334070,
+"nombre": "Galapagos Rift at 86°W",
+"pais": "Ecuador",
+"tipo": "Fissure vent(s)",
+"ultima_erupcion": 1996,
+"elevacion_m": -2430
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-91.546,
+-0.02
+]
+},
+"properties": {
+"numero": 353011,
+"nombre": "Ecuador",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": 1150,
+"elevacion_m": 790
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-91.55,
+-0.37
+]
+},
+"properties": {
+"numero": 353010,
+"nombre": "Fernandina",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": 2024,
+"elevacion_m": 1476
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-91.35,
+0.02
+]
+},
+"properties": {
+"numero": 353020,
+"nombre": "Wolf",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": 2022,
+"elevacion_m": 1710
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-91.28,
+-0.18
+]
+},
+"properties": {
+"numero": 353030,
+"nombre": "Darwin",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": 1813,
+"elevacion_m": 1330
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-91.12,
+-0.43
+]
+},
+"properties": {
+"numero": 353040,
+"nombre": "Alcedo",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": 1993,
+"elevacion_m": 1130
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-91.17,
+-0.83
+]
+},
+"properties": {
+"numero": 353050,
+"nombre": "Negra, Sierra",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": 2018,
+"elevacion_m": 1124
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-91.408,
+-0.92
+]
+},
+"properties": {
+"numero": 353060,
+"nombre": "Azul, Cerro",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": 2008,
+"elevacion_m": 1640
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-90.7553,
+0.5858
+]
+},
+"properties": {
+"numero": 353070,
+"nombre": "Pinta",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": null,
+"elevacion_m": 729
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-89.958,
+0.32
+]
+},
+"properties": {
+"numero": 353081,
+"nombre": "Genovesa",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": null,
+"elevacion_m": 64
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-90.47,
+0.33
+]
+},
+"properties": {
+"numero": 353080,
+"nombre": "Marchena",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": 1991,
+"elevacion_m": 343
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-90.33,
+-0.62
+]
+},
+"properties": {
+"numero": 353091,
+"nombre": "Santa Cruz",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": null,
+"elevacion_m": 864
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-90.77,
+-0.22
+]
+},
+"properties": {
+"numero": 353090,
+"nombre": "Santiago",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": 1906,
+"elevacion_m": 920
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-89.4292,
+-0.8292
+]
+},
+"properties": {
+"numero": 353120,
+"nombre": "San Cristobal",
+"pais": "Ecuador",
+"tipo": "Shield",
+"ultima_erupcion": null,
+"elevacion_m": 707
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-76.03,
+2.93
+]
+},
+"properties": {
+"numero": 351050,
+"nombre": "Huila, Nevado del",
+"pais": "Colombia",
+"tipo": "Stratovolcano",
+"ultima_erupcion": 2012,
+"elevacion_m": 5364
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-76.592,
+2.108
+]
+},
+"properties": {
+"numero": 351061,
+"nombre": "Sotara",
+"pais": "Colombia",
+"tipo": "Stratovolcano",
+"ultima_erupcion": null,
+"elevacion_m": 4400
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-76.3948,
+2.3095
+]
+},
+"properties": {
+"numero": 351060,
+"nombre": "Purace",
+"pais": "Colombia",
+"tipo": "Stratovolcano(es)",
+"ultima_erupcion": 2026,
+"elevacion_m": 4650
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-76.936,
+1.5
+]
+},
+"properties": {
+"numero": 351070,
+"nombre": "Dona Juana",
+"pais": "Colombia",
+"tipo": "Stratovolcano",
+"ultima_erupcion": 1906,
+"elevacion_m": 4137
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-77.37,
+1.22
+]
+},
+"properties": {
+"numero": 351080,
+"nombre": "Galeras",
+"pais": "Colombia",
+"tipo": "Complex",
+"ultima_erupcion": 2014,
+"elevacion_m": 4276
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-77.68,
+1.08
+]
+},
+"properties": {
+"numero": 351090,
+"nombre": "Azufral",
+"pais": "Colombia",
+"tipo": "Stratovolcano",
+"ultima_erupcion": -930,
+"elevacion_m": 4070
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-77.87,
+0.95
+]
+},
+"properties": {
+"numero": 351100,
+"nombre": "Cumbal",
+"pais": "Colombia",
+"tipo": "Stratovolcano",
+"ultima_erupcion": 1926,
+"elevacion_m": 4764
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-77.938,
+0.817
+]
+},
+"properties": {
+"numero": 351110,
+"nombre": "Chiles-Cerro Negro",
+"pais": "Colombia-Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": 1936,
+"elevacion_m": 4698
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-77.58,
+0.552
+]
+},
+"properties": {
+"numero": 352001,
+"nombre": "Soche",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": -6650,
+"elevacion_m": 3955
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.287,
+0.468
+]
+},
+"properties": {
+"numero": 352002,
+"nombre": "Chachimbiro",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": -3740,
+"elevacion_m": 4106
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.364,
+0.308
+]
+},
+"properties": {
+"numero": 352003,
+"nombre": "Cuicocha",
+"pais": "Ecuador",
+"tipo": "Caldera",
+"ultima_erupcion": 650,
+"elevacion_m": 3246
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.183,
+0.258
+]
+},
+"properties": {
+"numero": 352004,
+"nombre": "Imbabura",
+"pais": "Ecuador",
+"tipo": "Compound",
+"ultima_erupcion": -5550,
+"elevacion_m": 4609
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.27,
+0.13
+]
+},
+"properties": {
+"numero": 352005,
+"nombre": "Mojanda",
+"pais": "Ecuador",
+"tipo": "Stratovolcano(es)",
+"ultima_erupcion": null,
+"elevacion_m": 4263
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-77.986,
+0.029
+]
+},
+"properties": {
+"numero": 352006,
+"nombre": "Cayambe",
+"pais": "Ecuador",
+"tipo": "Compound",
+"ultima_erupcion": 1786,
+"elevacion_m": 5790
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.49,
+0.0464
+]
+},
+"properties": {
+"numero": 352011,
+"nombre": "Pululahua",
+"pais": "Ecuador",
+"tipo": "Caldera",
+"ultima_erupcion": 290,
+"elevacion_m": 3360
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-77.656,
+-0.077
+]
+},
+"properties": {
+"numero": 352010,
+"nombre": "Reventador",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": 2026,
+"elevacion_m": 3562
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.617,
+-0.353
+]
+},
+"properties": {
+"numero": 352021,
+"nombre": "Atacazo",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": -320,
+"elevacion_m": 4463
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.25,
+-0.375
+]
+},
+"properties": {
+"numero": 352022,
+"nombre": "Chacana",
+"pais": "Ecuador",
+"tipo": "Caldera",
+"ultima_erupcion": 1773,
+"elevacion_m": 4643
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.598,
+-0.171
+]
+},
+"properties": {
+"numero": 352020,
+"nombre": "Guagua Pichincha",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": 2002,
+"elevacion_m": 4784
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.0,
+-0.53
+]
+},
+"properties": {
+"numero": 352031,
+"nombre": "Aliso",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": -2450,
+"elevacion_m": 4267
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.141,
+-0.481
+]
+},
+"properties": {
+"numero": 352030,
+"nombre": "Antisana",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": 1802,
+"elevacion_m": 5753
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.716,
+-0.662
+]
+},
+"properties": {
+"numero": 352041,
+"nombre": "Iliniza",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": null,
+"elevacion_m": 5162
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-77.626,
+-0.538
+]
+},
+"properties": {
+"numero": 352040,
+"nombre": "Sumaco",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": 1895,
+"elevacion_m": 3990
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.436,
+-0.677
+]
+},
+"properties": {
+"numero": 352050,
+"nombre": "Cotopaxi",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": 2023,
+"elevacion_m": 5911
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.9044,
+-0.8592
+]
+},
+"properties": {
+"numero": 352060,
+"nombre": "Quilotoa",
+"pais": "Ecuador",
+"tipo": "Caldera",
+"ultima_erupcion": 1280,
+"elevacion_m": 3914
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.817,
+-1.469
+]
+},
+"properties": {
+"numero": 352071,
+"nombre": "Chimborazo",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": 550,
+"elevacion_m": 6261
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.614,
+-1.786
+]
+},
+"properties": {
+"numero": 352081,
+"nombre": "Licto",
+"pais": "Ecuador",
+"tipo": "Pyroclastic cone(s)",
+"ultima_erupcion": null,
+"elevacion_m": 3322
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.442,
+-1.467
+]
+},
+"properties": {
+"numero": 352080,
+"nombre": "Tungurahua",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": 2016,
+"elevacion_m": 5023
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-78.341,
+-2.005
+]
+},
+"properties": {
+"numero": 352090,
+"nombre": "Sangay",
+"pais": "Ecuador",
+"tipo": "Stratovolcano",
+"ultima_erupcion": 2026,
+"elevacion_m": 5286
+}
+}
+]
+}

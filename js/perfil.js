@@ -52,9 +52,19 @@ function textoPerfil() {
   const nombres = [...new Set(r.cruces.sort((a, b) => a.along - b.along).map((c) => c.nombre))];
   let t = `Perfil de ${r.longitud.toFixed(0)} km con ${r.dentro.length} sismos a ±${r.semiancho} km de la línea.`;
   t += nombres.length ? ` Cruza en superficie: ${nombres.join(', ')}.` : ' No cruza trazas de falla cargadas.';
+  if (r.volcanes && r.volcanes.length) t += ` Volcanes en la franja: ${[...r.volcanes].sort((p, q) => p.along - q.along).map((p) => p.v.nombre).join(', ')}.`;
   t += ' Las profundidades de catálogos globales pueden tener errores de varios km, sobre todo en sismos pequeños.';
   if (Perfil.relieve && Perfil.relieve.estado === 'ok') t += ' Relieve: SRTM y GMTED2010 (USGS), con exageración vertical solo en el panel de arriba.';
   $('perfil-texto').textContent = t;
+}
+
+// Sismos, cruces con fallas y, si están activas, otras capas que van en el perfil
+function calcularTodoPerfil() {
+  const r = calcularPerfil(Perfil.A, Perfil.B, anchoPerfil(), eventosParaPerfil(), Estado.indice);
+  if (!r) return r;
+  r.volcanes = typeof volcanesEnPerfil === 'function' ? volcanesEnPerfil(Perfil.A, Perfil.B, anchoPerfil()) : [];
+  r.slab = typeof slabEnPerfil === 'function' ? slabEnPerfil(Perfil.A, Perfil.B, r.longitud) : null;
+  return r;
 }
 
 // Pide el relieve solo cuando cambian A o B
@@ -77,9 +87,7 @@ function pedirRelieve() {
 }
 
 function actualizarPerfil() {
-  Perfil.resultado = (Perfil.A && Perfil.B)
-    ? calcularPerfil(Perfil.A, Perfil.B, anchoPerfil(), eventosParaPerfil(), Estado.indice)
-    : null;
+  Perfil.resultado = (Perfil.A && Perfil.B) ? calcularTodoPerfil() : null;
   pedirRelieve();
   dibujarPerfilEnMapa();
   redibujarHoja();
@@ -142,7 +150,7 @@ activarDetalle($('g-perfil'), () => Hoja.puntos.perfil, abrirEvento);
 // Si cambian los sismos o las fallas, se recalcula el perfil
 const recalcularPerfil = () => {
   if (!Perfil.A || !Perfil.B) return;
-  Perfil.resultado = calcularPerfil(Perfil.A, Perfil.B, anchoPerfil(), eventosParaPerfil(), Estado.indice);
+  Perfil.resultado = calcularTodoPerfil();
   pedirRelieve();
   dibujarPerfilEnMapa();
 };
