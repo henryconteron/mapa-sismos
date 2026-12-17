@@ -118,8 +118,6 @@ function popupSismo(e, titulo) {
   let html = `<h3>${titulo ? escaparHTML(titulo) + ' · ' : ''}M ${fmt(e.mag)} ${escaparHTML(e.tipoMag || '')}</h3>`;
   html += '<table>';
   if (e.lugar) html += filaTabla('Lugar', escaparHTML(e.lugar));
-  if (e.ciudad && e.ciudad !== e.lugar) html += filaTabla('Ciudad cercana', escaparHTML(e.ciudad));
-  if (e.revision) html += filaTabla('Estado', escaparHTML(e.revision));
   html += filaTabla('Hora Ecuador', fechaLocal(e.tiempo));
   html += filaTabla('Hora UTC', fechaUTC(e.tiempo));
   html += filaTabla('Profundidad', Number.isFinite(e.prof) ? e.prof.toFixed(1) + ' km' : '?');
@@ -280,7 +278,6 @@ async function cargarSismos() {
   const tareas = [];
   if ($('src-usgs').checked) tareas.push(['USGS', cargarUSGS(f)]);
   if ($('src-emsc').checked) tareas.push(['EMSC', cargarEMSC(f)]);
-  if ($('src-igepn').checked) tareas.push(['IG-EPN', cargarIGEPN(f)]);
   if (!tareas.length) {
     Estado.recientes = [];
     dibujarSismos();
@@ -335,9 +332,6 @@ async function cargarSismos() {
   actualizarURL();
   msg = `${eventos.length} sismos recientes (${conteo.join(', ') || 'ninguna fuente respondió'}).`;
   if (fallos.length) msg += ` No se pudo leer: ${fallos.join(', ')}.`;
-  if ($('src-igepn').checked && !fallos.includes('IG-EPN') && IGEPN_INFO) {
-    msg += IGEPN_INFO.lectura ? ` (Copia del IG-EPN: ${fechaLocal(IGEPN_INFO.lectura)})` : ' La copia del IG-EPN no se ha podido actualizar.';
-  }
   estado(msg, fallos.length === tareas.length);
 }
 
@@ -358,7 +352,7 @@ function escribirURL() {
   p.set('m', $('mag-min').value);
   p.set('z', `${$('depth-min').value},${$('depth-max').value}`);
   p.set('r', $('region').value);
-  p.set('f', ($('src-usgs').checked ? 'u' : '') + ($('src-emsc').checked ? 'e' : '') + ($('src-igepn').checked ? 'i' : ''));
+  p.set('f', ($('src-usgs').checked ? 'u' : '') + ($('src-emsc').checked ? 'e' : ''));
   if (!$('dedupe').checked) p.set('u', '0');
   if (!$('lyr-gem').checked) p.set('g', '0');
   for (const g of Ganchos.estadoURL) {
@@ -384,7 +378,6 @@ function leerURLNucleo() {
   if (PARAMS.has('f')) {
     $('src-usgs').checked = PARAMS.get('f').includes('u');
     $('src-emsc').checked = PARAMS.get('f').includes('e');
-    $('src-igepn').checked = PARAMS.get('f').includes('i');
   }
   if (PARAMS.get('u') === '0') $('dedupe').checked = false;
   if (PARAMS.get('g') === '0') { $('lyr-gem').checked = false; mapa.removeLayer(capaGEM); }
