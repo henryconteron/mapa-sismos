@@ -47,7 +47,8 @@ async function unidadGeologica(ll) {
     if (u.strat_name) html += filaTabla('Nombre estratigráfico', escaparHTML(u.strat_name));
     if (u.lith) html += filaTabla('Litología', escaparHTML(u.lith));
     html += filaTabla('Edad', edadTexto(u));
-    html += filaTabla('Escala del mapa', escaparHTML(u.scale || '?'));
+    const escalas = { tiny: 'global (aprox. 1:20 000 000 o menor)', small: 'continental (aprox. 1:5 000 000)', medium: 'regional (aprox. 1:250 000 a 1:1 000 000)', large: 'local (mayor que 1:250 000)' };
+    html += filaTabla('Escala del mapa', escaparHTML(escalas[u.scale] || u.scale || '?'));
     html += '</table>';
     if (u.descrip) html += `<p class="nota">${escaparHTML(u.descrip)}</p>`;
     const ref = datos.refs && datos.refs[u.source_id];

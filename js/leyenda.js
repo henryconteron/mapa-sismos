@@ -41,7 +41,7 @@ function contenidoLeyenda() {
     partes.push(`<h4>Sismos recientes (${n})</h4><p class="sub">Color: profundidad</p><ul>` +
       CLASES_PROF.map((c) => fila(circuloSVG(6, c.color, '#222'), c.etiqueta.replace(/ \(.*\)/, ''))).join('') + '</ul>' +
       '<p class="sub">Tamaño: magnitud</p><ul class="tamanos">' +
-      [3, 4, 5].map((m) => fila(circuloSVG(radioMagnitud(m), '#ffffff', '#222'), `M${m}`)).join('') + '</ul>');
+      [3, 5, 7].map((m) => fila(circuloSVG(radioMagnitud(m), '#ffffff', '#222'), `M${m}`)).join('') + '</ul>');
   }
   if (activa(capaHist)) partes.push('<ul>' + fila(circuloSVG(7, 'rgba(0,0,0,0.08)', '#111', true), 'Sismo histórico ISC-GEM (borde punteado)') + '</ul>');
   if (activa(capaFM)) {

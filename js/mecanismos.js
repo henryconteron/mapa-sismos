@@ -45,8 +45,10 @@ function popupMecanismo(m) {
   html += filaTabla('Plano 2', textoPlano(segundoPlano(m)));
   html += filaTabla('Fuente', escaparHTML(m.fuente) + (m.fuenteTM ? ` (solución ${escaparHTML(String(m.fuenteTM).toUpperCase())})` : ''));
   html += '</table><p class="nota">Rumbo / buzamiento / deslizamiento. Uno de los dos planos es la falla y el otro es auxiliar; los datos sísmicos solos no dicen cuál.</p>';
+  // Los complementos (fallas cercanas, Slab2, réplicas) usan la misma profundidad que muestra la tabla
+  const mProf = { ...m, prof };
   for (const fn of Ganchos.popupSismo) {
-    try { html += fn(m) || ''; } catch (err) { console.error(err); }
+    try { html += fn(mProf) || ''; } catch (err) { console.error(err); }
   }
   if (m.url) html += `<a href="${escaparHTML(m.url)}/moment-tensor" target="_blank" rel="noopener">Ver el tensor en el USGS</a>`;
   return html;

@@ -23,7 +23,8 @@ function colorProfundidad(km) {
 
 function radioMagnitud(m) {
   const mag = Number.isFinite(m) ? m : 0;
-  return Math.max(3, 2 + Math.pow(1.75, mag));
+  // Crece con la magnitud pero con tope, para que los grandes no tapen el mapa
+  return Math.min(36, Math.max(3, 2 + Math.pow(1.62, mag)));
 }
 
 function escaparHTML(s) {
