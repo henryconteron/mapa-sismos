@@ -7,7 +7,7 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 ## Qué hace
 
 - Al abrirse, consulta en vivo los sismos de los últimos 30 días en Ecuador (incluida la zona costa afuera).
-- Filtros por fecha (24 h, 7, 30, 90 o 365 días, o un rango propio), magnitud mínima, profundidad y zona (Ecuador completo, zona subandina norte o lo que se ve en el mapa).
+- Filtros por fecha (24 h, 7, 30, 90 o 365 días, o un rango propio), magnitud mínima, profundidad y zona (Ecuador continental y alrededores, un rectángulo entre 6° S y 2.5° N y entre 82.5° O y 74.5° O que también toma parte del norte de Perú y del sur de Colombia y deja fuera Galápagos; la zona subandina norte; o lo que se ve en el mapa).
 - Color según la profundidad del hipocentro y tamaño según la magnitud.
 - Leyenda abajo a la derecha que cambia sola: muestra solo las capas que están activas y tienen algo dibujado (sismos, históricos, mecanismos, volcanes, placa, réplicas, fallas, perfil, medición, ubicación).
 - Ventana con magnitud, hora local de Ecuador y UTC, profundidad, coordenadas y enlace a la ficha del evento en la fuente.
