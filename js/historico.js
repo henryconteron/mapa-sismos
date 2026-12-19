@@ -26,7 +26,7 @@ async function cargarHistoricos() {
     Historico.eventos = await cargarHistorico(zonaActual(), magMin);
     Historico.cargados = true;
     const n = Historico.eventos.length;
-    let msg = `${n} sismos históricos ISC-GEM con M ≥ ${magMin}`;
+    let msg = `${plural(n, 'sismo histórico', 'sismos históricos')} ISC-GEM con M ≥ ${magMin}`;
     if (n) msg += ` (${new Date(Historico.eventos[0].tiempo).getUTCFullYear()}–${new Date(Historico.eventos[n - 1].tiempo).getUTCFullYear()})`;
     estado(msg + '. Borde punteado en el mapa.');
     actualizarRangoTiempo();
@@ -79,7 +79,7 @@ function textoTiempo() {
     return;
   }
   const n = visibles(Estado.recientes).length + visibles(Historico.eventos).length;
-  $('tiempo-texto').textContent = `Hasta ${fechaCorta(Estado.hasta)}: ${n} sismos en el mapa.`;
+  $('tiempo-texto').textContent = `Hasta ${fechaCorta(Estado.hasta)}: ${plural(n, 'sismo', 'sismos')} en el mapa.`;
 }
 
 function aplicarTiempo() {

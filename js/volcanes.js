@@ -29,7 +29,7 @@ function popupVolcan(v) {
   html += filaTabla('País', escaparHTML(v.pais));
   html += '</table>';
   const cerca = visibles(Estado.recientes).filter((e) => distanciaKm(v.lat, v.lon, e.lat, e.lon) <= 15);
-  html += `<p class="nota">${cerca.length ? `${cerca.length} sismos recientes cargados a ≤ 15 km (M máx ${fmt(Math.max(...cerca.map((e) => e.mag).filter(Number.isFinite)))}).` : 'Ningún sismo reciente cargado a ≤ 15 km.'} Para el estado actual del volcán revisa ${/^Colombia$/.test(v.pais) ? 'el Servicio Geológico Colombiano' : (/Colombia/.test(v.pais) ? 'el IG-EPN y el Servicio Geológico Colombiano' : 'el IG-EPN')}.</p>`;
+  html += `<p class="nota">${cerca.length ? `${plural(cerca.length, 'sismo reciente cargado', 'sismos recientes cargados')} a ≤ 15 km (M máx ${fmt(Math.max(...cerca.map((e) => e.mag).filter(Number.isFinite)))}).` : 'Ningún sismo reciente cargado a ≤ 15 km.'} Para el estado actual del volcán revisa ${/^Colombia$/.test(v.pais) ? 'el Servicio Geológico Colombiano' : (/Colombia/.test(v.pais) ? 'el IG-EPN y el Servicio Geológico Colombiano' : 'el IG-EPN')}.</p>`;
   html += `<a href="https://volcano.si.edu/volcano.cfm?vn=${v.numero}" target="_blank" rel="noopener">Ficha en el Global Volcanism Program</a>`;
   return html;
 }

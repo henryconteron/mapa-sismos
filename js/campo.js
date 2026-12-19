@@ -60,7 +60,7 @@ function resumenUbicacion(lat, lon, precision) {
   if (cerca.length) {
     const mayor = cerca.reduce((a, b) => ((b.mag ?? -9) > (a.mag ?? -9) ? b : a));
     const ultimo = cerca.reduce((a, b) => (b.tiempo > a.tiempo ? b : a));
-    html += `<p><b>${cerca.length} sismos cargados a ≤ ${RADIO_SISMOS_KM} km.</b> El mayor: M ${fmt(mayor.mag)} el ${fechaCorta(mayor.tiempo)}. El último: ${fechaCorta(ultimo.tiempo)}.</p>`;
+    html += `<p><b>${plural(cerca.length, 'sismo cargado', 'sismos cargados')} a ≤ ${RADIO_SISMOS_KM} km.</b> El mayor: M ${fmt(mayor.mag)} el ${fechaCorta(mayor.tiempo)}. El último: ${fechaCorta(ultimo.tiempo)}.</p>`;
   } else {
     html += `<p>Ningún sismo cargado a ≤ ${RADIO_SISMOS_KM} km.</p>`;
   }

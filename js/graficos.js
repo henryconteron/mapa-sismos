@@ -132,7 +132,7 @@ function graficoAcumulado(lienzo, eventos) {
   ctx.strokeStyle = '#0b5cad';
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  return ev.map((e, i) => ({ x: tx(e.tiempo), y: ty(i + 1), texto: `${i + 1} sismos al ${fechaLocal(e.tiempo)}`, evento: e }));
+  return ev.map((e, i) => ({ x: tx(e.tiempo), y: ty(i + 1), texto: `${plural(i + 1, 'sismo', 'sismos')} al ${fechaLocal(e.tiempo)}`, evento: e }));
 }
 
 function graficoFM(lienzo, eventos) {
@@ -154,12 +154,12 @@ function graficoFM(lienzo, eventos) {
   for (const [m, n] of est.incremental) {
     const x = tx(m), y = ty(Math.log10(n));
     ctx.strokeRect(x - 2.5, y - 2.5, 5, 5);
-    salida.push({ x, y, texto: `M ${m.toFixed(1)}: ${n} sismos (en ese intervalo)` });
+    salida.push({ x, y, texto: `M ${m.toFixed(1)}: ${plural(n, 'sismo', 'sismos')} (en ese intervalo)` });
   }
   for (const [m, n] of est.acumulada) {
     const x = tx(m), y = ty(Math.log10(n));
     punto(ctx, x, y, 3, '#0b5cad');
-    salida.push({ x, y, texto: `M ≥ ${m.toFixed(1)}: ${n} sismos` });
+    salida.push({ x, y, texto: `M ≥ ${m.toFixed(1)}: ${plural(n, 'sismo', 'sismos')}` });
   }
   // Línea de Gutenberg-Richter ajustada desde Mc
   if (est.b) {
@@ -179,15 +179,46 @@ function graficoFM(lienzo, eventos) {
   return { puntos: salida, est };
 }
 
-function trianguloVolcan(ctx, x, y, v) {
+function trianguloVolcan(ctx, x, y, v, etiqueta) {
   ctx.beginPath();
   ctx.moveTo(x, y - 10); ctx.lineTo(x + 6, y); ctx.lineTo(x - 6, y); ctx.closePath();
   ctx.fillStyle = typeof colorVolcan === 'function' ? colorVolcan(v) : '#c0392b';
   ctx.strokeStyle = '#222'; ctx.lineWidth = 1;
   ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#1d232a';
-  if (y < 26) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(v.nombre, x + 8, y - 4); }
-  else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(v.nombre, x, y - 11); }
+  if (!etiqueta) return;
+  ctx.fillStyle = '#1d232a'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(v.nombre, etiqueta.x, etiqueta.y);
+}
+
+// Dibuja los volcanes de la franja con sus nombres en una banda sobre el panel (dos filas y una
+// línea guía) para que no se encimen; si no hay sitio, el nombre queda en el detalle al pasar el cursor.
+const BANDA_VOLCANES = 26;
+function volcanesEnGrafico(ctx, lista, area, posicion) {
+  const salida = [];
+  const filas = [[], []];
+  const ordenados = lista.map((p) => ({ p, ...posicion(p) })).sort((a, b) => a.x - b.x);
+  ctx.font = '11px system-ui, sans-serif';
+  for (const q of ordenados) {
+    const v = q.p.v;
+    const ancho = ctx.measureText(v.nombre).width;
+    const x0 = Math.min(Math.max(q.x - ancho / 2, area.x), area.x + area.w - ancho);
+    let etiqueta = null;
+    for (let f = 0; f < filas.length; f++) {
+      if (filas[f].every(([a, b]) => x0 > b + 5 || x0 + ancho < a - 5)) {
+        filas[f].push([x0, x0 + ancho]);
+        etiqueta = { x: x0, y: area.y - BANDA_VOLCANES + 10 + f * 12, ancho };
+        break;
+      }
+    }
+    if (etiqueta) {
+      ctx.beginPath(); ctx.moveTo(x0 + ancho / 2, etiqueta.y + 2); ctx.lineTo(q.x, q.y - 10);
+      ctx.strokeStyle = '#9aa3ab'; ctx.lineWidth = 0.7; ctx.stroke();
+    }
+    trianguloVolcan(ctx, q.x, q.y, v, etiqueta);
+    const alt = Number.isFinite(v.elev) ? (v.elev < 0 ? `${-v.elev} m bajo el mar` : `${v.elev} m`) : 'altura ?';
+    salida.push({ x: q.x, y: q.y - 5, texto: `Volcán ${v.nombre} (${alt}), a ${Math.abs(q.p.perp).toFixed(1)} km de la línea` });
+  }
+  return salida;
 }
 
 function graficoPerfil(lienzo, perfil, relieve) {
@@ -196,10 +227,12 @@ function graficoPerfil(lienzo, perfil, relieve) {
   const topo = relieve && relieve.estado === 'ok' ? relieve : null;
   const salida = [];
   const separacion = 14;
-  const altoUtil = h - 12 - 34;
+  const banda = (perfil.volcanes && perfil.volcanes.length) ? BANDA_VOLCANES : 0;
+  const arriba0 = 12 + banda;
+  const altoUtil = h - arriba0 - 34;
   const altoTopo = topo ? Math.max(60, Math.round((altoUtil - separacion) * 0.32)) : 0;
-  const arribaProf = topo ? 12 + altoTopo + separacion : 12;
-  const altoProf = altoUtil - (arribaProf - 12);
+  const arribaProf = topo ? arriba0 + altoTopo + separacion : arriba0;
+  const altoProf = altoUtil - (arribaProf - arriba0);
 
   // ---- Panel de relieve ----
   let ejeTopo = null;
@@ -209,7 +242,7 @@ function graficoPerfil(lienzo, perfil, relieve) {
     const marcas = marcasBonitas(Math.min(aMin, aMax - 100), aMax + 50, 3);
     const y0 = Math.min(marcas[0], aMin), y1 = Math.max(marcas[marcas.length - 1], aMax);
     ejeTopo = ejes(ctx, w, h, 0, perfil.longitud, y0, y1, {
-      arriba: 12, alto: altoTopo, sinTextoX: true, etiquetaY: 'Altitud (m)', marcasY: marcas
+      arriba: arriba0, alto: altoTopo, sinTextoX: true, etiquetaY: 'Altitud (m)', marcasY: marcas
     });
     const { tx, ty, area } = ejeTopo;
     ctx.save();
@@ -254,13 +287,11 @@ function graficoPerfil(lienzo, perfil, relieve) {
     ctx.restore();
     ctx.lineWidth = 1;
     // Volcanes de la franja, sobre el relieve
-    for (const p of perfil.volcanes || []) {
+    salida.push(...volcanesEnGrafico(ctx, perfil.volcanes || [], area, (p) => {
       const k = Math.round((p.along / perfil.longitud) * (topo.dist.length - 1));
       const a = topo.alt[Math.max(0, Math.min(topo.alt.length - 1, k))];
-      const x = tx(p.along), y = Number.isFinite(a) ? Math.max(area.y + 9, ty(a)) : area.y + 9;
-      trianguloVolcan(ctx, x, y, p.v);
-      salida.push({ x, y: y - 5, texto: `Volcán ${p.v.nombre} (${p.v.elev} m), a ${Math.abs(p.perp).toFixed(1)} km de la línea` });
-    }
+      return { x: tx(p.along), y: Number.isFinite(a) ? Math.max(area.y + 10, ty(a)) : area.y + 10 };
+    }));
     // Exageración vertical
     const kmPorPxX = perfil.longitud / area.w;
     const kmPorPxY = (y1 - y0) / 1000 / area.h;
@@ -319,11 +350,7 @@ function graficoPerfil(lienzo, perfil, relieve) {
     }
   }
   if (!topo) {
-    for (const p of perfil.volcanes || []) {
-      const x = tx(p.along), y = ty(0) - 1;
-      trianguloVolcan(ctx, x, y, p.v);
-      salida.push({ x, y: y - 5, texto: `Volcán ${p.v.nombre} (${p.v.elev} m), a ${Math.abs(p.perp).toFixed(1)} km de la línea` });
-    }
+    salida.push(...volcanesEnGrafico(ctx, perfil.volcanes || [], area, (p) => ({ x: tx(p.along), y: ty(0) - 1 })));
   }
   const orden = [...conProf].sort((a, b) => (b.e.mag ?? 0) - (a.e.mag ?? 0));
   for (const p of orden) {

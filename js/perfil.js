@@ -50,7 +50,7 @@ function textoPerfil() {
     return;
   }
   const nombres = [...new Set(r.cruces.sort((a, b) => a.along - b.along).map((c) => c.nombre))];
-  let t = `Perfil de ${r.longitud.toFixed(0)} km con ${r.dentro.length} sismos a ±${r.semiancho} km de la línea.`;
+  let t = `Perfil de ${r.longitud.toFixed(0)} km con ${plural(r.dentro.length, 'sismo', 'sismos')} a ±${r.semiancho} km de la línea.`;
   t += nombres.length ? ` Cruza en superficie: ${nombres.join(', ')}.` : ' No cruza trazas de falla cargadas.';
   if (r.volcanes && r.volcanes.length) t += ` Volcanes en la franja: ${[...r.volcanes].sort((p, q) => p.along - q.along).map((p) => p.v.nombre).join(', ')}.`;
   t += ' Las profundidades de catálogos globales pueden tener errores de varios km, sobre todo en sismos pequeños.';
@@ -207,7 +207,7 @@ Ganchos.popupFalla.push((entrada) => {
   const r = radioFallas();
   const lista = sismosCercaDeFalla(entrada, visibles(Estado.recientes), r);
   if (!lista.length) return `<p class="nota">Ningún sismo reciente cargado tiene su epicentro a ≤ ${r} km de esta traza.</p>`;
-  return `<p class="nota">${lista.length} sismos recientes con epicentro a ≤ ${r} km de esta traza (M máx ${fmt(magMax(lista))}). ${NOTA_CERCANIA}</p>`;
+  return `<p class="nota">${plural(lista.length, 'sismo reciente', 'sismos recientes')} con epicentro a ≤ ${r} km de esta traza (M máx ${fmt(magMax(lista))}). ${NOTA_CERCANIA}</p>`;
 });
 
 let resaltada = null;

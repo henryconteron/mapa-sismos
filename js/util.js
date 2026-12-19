@@ -48,6 +48,10 @@ function fechaUTC(ms) {
   return new Date(ms).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC');
 }
 
+function plural(n, uno, varios) {
+  return `${n} ${n === 1 ? uno : varios}`;
+}
+
 function fmt(n, dec = 1) {
   return Number.isFinite(n) ? n.toFixed(dec) : '?';
 }

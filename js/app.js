@@ -320,7 +320,7 @@ async function cargarSismos() {
       Estado.filtros = f;
       dibujarSismos();
       avisarCambio();
-      estado(`Sin conexión: muestro ${guardado.eventos.length} sismos guardados (${fechaLocal(guardado.guardado)})`, true);
+      estado(`Sin conexión: muestro ${plural(guardado.eventos.length, 'sismo guardado', 'sismos guardados')} (${fechaLocal(guardado.guardado)})`, true);
       return;
     }
   }
@@ -329,7 +329,9 @@ async function cargarSismos() {
   eventos = eventos.filter((e) => Number.isFinite(e.lat) && Number.isFinite(e.lon) &&
     (!Number.isFinite(e.prof) || (e.prof >= f.profMin && e.prof <= f.profMax)) &&
     (!Number.isFinite(e.mag) || e.mag >= f.magMin));
+  const antesDeUnir = eventos.length;
   if ($('dedupe').checked && tareas.length > 1) eventos = unirRepetidos(eventos);
+  const unidos = antesDeUnir - eventos.length;
 
   if (fallos.length < tareas.length) {
     Estado.recientes = eventos;
@@ -339,7 +341,7 @@ async function cargarSismos() {
   dibujarSismos();
   avisarCambio();
   actualizarURL();
-  msg = `${eventos.length} sismos recientes (${conteo.join(', ') || 'ninguna fuente respondió'}).`;
+  msg = `${plural(eventos.length, 'sismo reciente', 'sismos recientes')} (${conteo.join(', ') || 'ninguna fuente respondió'}${unidos ? `; ${plural(unidos, 'repetido unido', 'repetidos unidos')}` : ''}).`;
   if (fallos.length) msg += ` No se pudo leer: ${fallos.join(', ')}.`;
   estado(msg, fallos.length === tareas.length);
 }
@@ -426,7 +428,7 @@ function exportarCSV() {
   ].map(celdaCSV).join(','));
   // BOM para que las tildes se vean bien al abrirlo en Excel
   descargar(`sismos_${new Date().toISOString().slice(0, 10)}.csv`, '\uFEFF' + [cab.join(','), ...filas].join('\r\n'), 'text/csv;charset=utf-8');
-  estado(`Exportados ${ev.length} sismos en CSV.`);
+  estado(`Exportados ${plural(ev.length, 'sismo', 'sismos')} en CSV.`);
 }
 
 function exportarGeoJSON() {
@@ -445,7 +447,7 @@ function exportarGeoJSON() {
     }))
   };
   descargar(`sismos_${new Date().toISOString().slice(0, 10)}.geojson`, JSON.stringify(fc), 'application/geo+json');
-  estado(`Exportados ${ev.length} sismos en GeoJSON.`);
+  estado(`Exportados ${plural(ev.length, 'sismo', 'sismos')} en GeoJSON.`);
 }
 
 // ---------- Hoja de análisis (gráficos y demás pestañas) ----------
@@ -499,7 +501,7 @@ function dibujarGraficos() {
   if (!est) { $('texto-b').textContent = ''; return; }
   let texto = `Mc ≈ ${est.mc.toFixed(1)} (máxima curvatura + 0.2). `;
   if (est.b) {
-    texto += `b = ${est.b.toFixed(2)} ± ${est.errB.toFixed(2)} con ${est.nSobre} sismos ≥ Mc (máxima verosimilitud de Aki-Utsu; error de Shi y Bolt). `;
+    texto += `b = ${est.b.toFixed(2)} ± ${est.errB.toFixed(2)} con ${plural(est.nSobre, 'sismo', 'sismos')} ≥ Mc (máxima verosimilitud de Aki-Utsu; error de Shi y Bolt). `;
     if (est.nSobre < 50) texto += 'Son pocos sismos: el valor es muy incierto. ';
   } else {
     texto += 'No hay sismos suficientes sobre Mc para estimar b. ';
