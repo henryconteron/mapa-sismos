@@ -1,7 +1,7 @@
 'use strict';
 // Modo sin conexión: guarda la aplicación, las fallas y las zonas del mapa que ya se vieron.
 
-const VERSION = 'mapa-sismos-v3';
+const VERSION = 'mapa-sismos-v4';
 const TESELAS = 'mapa-sismos-teselas-v1';
 const MAX_TESELAS = 800;
 

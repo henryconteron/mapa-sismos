@@ -181,6 +181,10 @@ Ejemplo de estructura:
 
 (Las coordenadas del ejemplo son solo de forma, no la traza real.)
 
+## Actualizar la versión publicada
+
+Los archivos de `index.html` llevan `?v=AAAAMMDD` al final (por ejemplo `js/app.js?v=20261219`). Al cambiar el código, sube ese número en todas las líneas y la constante `VERSION` de `sw.js`, para que los navegadores no sigan usando la copia anterior guardada.
+
 ## Uso local
 
 Abre una terminal en la carpeta del proyecto y sirve los archivos, por ejemplo:
