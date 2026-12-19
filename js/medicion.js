@@ -36,9 +36,9 @@ function gms(v, pos, neg) {
 }
 
 // UTM sobre WGS84 (series de Krüger; error menor a 1 mm dentro de la zona)
-function aUTM(lat, lon) {
+function aUTM(lat, lon, zonaFija) {
   const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996;
-  const zona = Math.floor((lon + 180) / 6) + 1;
+  const zona = zonaFija || Math.floor((lon + 180) / 6) + 1;
   const lon0 = (zona - 1) * 6 - 180 + 3;
   const n = f / (2 - f);
   const A = a / (1 + n) * (1 + n * n / 4 + n ** 4 / 64);
@@ -146,9 +146,15 @@ async function mostrarCoordenadas(ll) {
     filaTabla('Decimal', `${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`) +
     filaTabla('GMS', `${gms(ll.lat, 'N', 'S')}<br>${gms(ll.lng, 'E', 'O')}`) +
     filaTabla('UTM WGS84', `Zona ${u.zona}${u.hemisferio}<br>E ${Math.round(u.este).toLocaleString('es-EC')} · N ${Math.round(u.norte).toLocaleString('es-EC')}`);
-  const popup = L.popup().setLatLng(ll).setContent(base + filaTabla('Altura', 'leyendo…') + '</table>').openOn(mapa);
+  // Al este de 78° O la zona que corresponde es la 18, pero muchos datos de Ecuador continental usan la 17S en todo el país
+  let extra = '';
+  if (u.zona === 18 && ll.lat > -5.1 && ll.lat < 1.5 && ll.lng < -75) {
+    const u17 = aUTM(ll.lat, ll.lng, 17);
+    extra = filaTabla('UTM 17 extendida', `Zona 17${u17.hemisferio}<br>E ${Math.round(u17.este).toLocaleString('es-EC')} · N ${Math.round(u17.norte).toLocaleString('es-EC')}<br><span class="hint">Muchos datos de Ecuador usan la 17S en todo el continente; revisa cuál usa tu mapa.</span>`);
+  }
+  const popup = L.popup().setLatLng(ll).setContent(base + extra + filaTabla('Altura', 'leyendo…') + '</table>').openOn(mapa);
   const h = await alturaEn(ll.lat, ll.lng).catch(() => NaN);
-  popup.setContent(base + filaTabla('Altura', Number.isFinite(h) ? `${Math.round(h).toLocaleString('es-EC')} m s.n.m. (SRTM, ±10–20 m)` : 'no disponible ahora') +
+  popup.setContent(base + extra + filaTabla('Altura', Number.isFinite(h) ? `${Math.round(h).toLocaleString('es-EC')} m s.n.m. <span class="hint">(SRTM; error especificado ≤ 16 m al 90 %)</span>` : 'no disponible ahora') +
     '</table><button class="copiar-coord" data-texto="' + `${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}` + '">Copiar decimal</button>');
 }
 

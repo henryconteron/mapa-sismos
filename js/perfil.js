@@ -54,7 +54,7 @@ function textoPerfil() {
   t += nombres.length ? ` Cruza en superficie: ${nombres.join(', ')}.` : ' No cruza trazas de falla cargadas.';
   if (r.volcanes && r.volcanes.length) t += ` Volcanes en la franja: ${[...r.volcanes].sort((p, q) => p.along - q.along).map((p) => p.v.nombre).join(', ')}.`;
   t += ' Las profundidades de catálogos globales pueden tener errores de varios km, sobre todo en sismos pequeños.';
-  if (Perfil.relieve && Perfil.relieve.estado === 'ok') t += ' Relieve: SRTM y GMTED2010 (USGS), con exageración vertical solo en el panel de arriba.';
+  if (Perfil.relieve && Perfil.relieve.estado === 'ok') t += ' Relieve: SRTM y GMTED2010 (USGS). Cada panel indica su exageración vertical: con exageración distinta de 1, los buzamientos aparentes no son los reales.';
   $('perfil-texto').textContent = t;
 }
 

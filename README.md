@@ -11,31 +11,31 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 - Color según la profundidad del hipocentro y tamaño según la magnitud.
 - Leyenda abajo a la derecha que cambia sola: muestra solo las capas que están activas y tienen algo dibujado (sismos, históricos, mecanismos, volcanes, placa, réplicas, fallas, perfil, medición, ubicación).
 - Ventana con magnitud, hora local de Ecuador y UTC, profundidad, coordenadas y enlace a la ficha del evento en la fuente.
-- Une los eventos que aparecen en las dos fuentes (≤ 30 s y ≤ 60 km de diferencia) y guarda el enlace a ambas.
+- Une los eventos que aparecen en las dos fuentes (≤ 30 s y ≤ 60 km de diferencia, un criterio práctico propio) y guarda el enlace a ambas; se muestra la solución del USGS.
 - Capa de fallas activas con su tipo, buzamiento, tasa de deslizamiento y referencia cuando la base las trae.
 - Capa para trazas propias: se lee del archivo `data/falla_porotoyacu.geojson` o se carga cualquier GeoJSON desde el panel (se dibuja solo en el navegador).
 
 ### Gráficos, exportación y enlace
 
 - **Gráficos** de magnitud contra tiempo, número acumulado de sismos y distribución frecuencia-magnitud, siempre con los sismos que pasan los filtros. Al pasar el cursor o tocar un punto se ve el sismo.
-- **Mc y valor b**: Mc por máxima curvatura (+0.2, Woessner y Wiemer 2005) y b por máxima verosimilitud (Aki 1965; Utsu). Son una estimación rápida: si mezclan tipos de magnitud (mb, ML, Mw…) el mapa lo avisa, porque el resultado pierde sentido.
+- **Mc y valor b**: Mc por máxima curvatura (+0.2, Woessner y Wiemer 2005), b por máxima verosimilitud con corrección por intervalo de magnitud (Aki 1965; Utsu 1965) y error estándar de Shi y Bolt (1982). Son una estimación rápida: si mezclan tipos de magnitud (mb, ML, Mw…) el mapa lo avisa, porque el resultado pierde sentido.
 - **Exportar** los sismos visibles a CSV (se abre bien en Excel, con tildes) o GeoJSON (para QGIS o ArcGIS).
 - **Copiar enlace**: la dirección guarda la vista, el mapa base, los filtros, el perfil y las capas activas, así que otra persona abre el mismo mapa.
 
 ### Perfil de profundidad y cercanía a fallas
 
-- **Perfil**: se marcan dos puntos A y B en el mapa (se pueden arrastrar) y un ancho de franja; el perfil muestra la profundidad de los sismos de esa franja a lo largo de A–B, y dónde la línea cruza trazas de falla. Encima va el relieve a lo largo de la misma línea (SRTM y GMTED2010), con su exageración vertical indicada; el panel de profundidad no lleva exageración.
+- **Perfil**: se marcan dos puntos A y B en el mapa (se pueden arrastrar) y un ancho de franja; el perfil muestra la profundidad de los sismos de esa franja a lo largo de A–B, y dónde la línea cruza trazas de falla. Encima va el relieve a lo largo de la misma línea (SRTM y GMTED2010), y cada panel indica su exageración vertical (con exageración distinta de 1, los buzamientos aparentes no son los reales).
 - **Cercanía a fallas**: la ventana de cada sismo indica la traza más cercana y su distancia, y la de cada falla cuenta los sismos dentro de un radio elegido. Hay una tabla de fallas ordenada por número de sismos cercanos.
 - Es cercanía en superficie, no atribución: una falla buzante puede estar lejos de su traza en profundidad, y los epicentros de catálogos globales pueden tener errores de varios kilómetros.
 
 ### Mecanismos focales
 
-- Muestra como "pelotas de playa" los tensores de momento de USGS (por defecto M ≥ 5 desde 1976, hasta 150 eventos), con los dos planos nodales y el tipo de mecanismo. Uno de los dos planos es auxiliar; los datos solos no dicen cuál es la falla.
+- Muestra como "pelotas de playa" (proyección de igual área, hemisferio inferior; cuadrantes de compresión rellenos) los tensores de momento de USGS (por defecto M ≥ 5 desde 1976, hasta 150 eventos), con los dos planos nodales, los ejes P y T y el tipo de mecanismo. El tipo se asigna con el criterio de Frohlich (1992) según la inmersión de los ejes: inversa si T > 50°, rumbo si B > 60°, normal si P > 60°; lo demás queda como oblicuo. Uno de los dos planos es auxiliar; los datos solos no dicen cuál es la falla.
 - Se puede cargar un CSV propio con mecanismos (separado por comas o punto y coma, decimales con punto o coma). Columnas reconocidas: `lat`, `lon`, `prof`, `mag`, `rumbo`/`strike`, `buz`/`dip`, `desliz`/`rake` y opcionalmente `fecha` e `id` (también acepta los nombres de columna de Vaca et al., 2019, como `la_i`, `lo_i`, `az1`, `dp1`, `rk1`). El archivo se lee solo en el navegador.
 
 ### Sismicidad histórica y línea de tiempo
 
-- Capa con el catálogo **ISC-GEM** (sismos instrumentales desde 1904, M ≥ 5.5 por defecto), dibujada con borde punteado para no confundirla con la reciente. Se puede usar en los gráficos, el perfil y la exportación.
+- Capa con el catálogo **ISC-GEM** (sismos instrumentales desde 1904; el mapa pide M ≥ 5 por defecto), dibujada con borde punteado para no confundirla con la reciente. Sus magnitudes son Mw, medidas directamente o estimadas a partir de Ms y mb (Di Giacomo et al., 2015). El catálogo principal y el suplementario tienen umbrales de magnitud más altos en las primeras décadas, así que no es completo para M 5 en todo el periodo. La versión que sirve el USGS puede ir algunos años detrás de la última del ISC. Se puede usar en los gráficos, el perfil y la exportación.
 - **Línea de tiempo**: un deslizador recorta los sismos hasta una fecha y un botón la reproduce, para ver cómo avanza una secuencia.
 
 ### Modo campo (sin conexión)
@@ -122,6 +122,20 @@ Las teselas y la consulta de unidades son de Macrostrat, bajo [CC BY 4.0](https:
 - Ogata, Y. (1983). Estimation of the parameters in the modified Omori formula for aftershock frequencies by the maximum likelihood procedure. *Journal of Physics of the Earth*, 31, 115–124.
 - Reasenberg, P. A., y Jones, L. M. (1989). Earthquake hazard after a mainshock in California. *Science*, 243, 1173–1176.
 - Båth, M. (1965). Lateral inhomogeneities of the upper mantle. *Tectonophysics*, 2, 483–514.
+
+### Otras referencias de los métodos
+
+- Aki, K. (1965). Maximum likelihood estimate of b in the formula log N = a − bM and its confidence limits. *Bulletin of the Earthquake Research Institute*, 43, 237–239.
+- Utsu, T. (1965). A method for determining the value of b in a formula log n = a − bM showing the magnitude-frequency relation for earthquakes. *Geophysical Bulletin of Hokkaido University*, 13, 99–103.
+- Shi, Y., y Bolt, B. A. (1982). The standard error of the magnitude-frequency b value. *Bulletin of the Seismological Society of America*, 72(5), 1677–1687.
+- Woessner, J., y Wiemer, S. (2005). Assessing the quality of earthquake catalogues: estimating the magnitude of completeness and its uncertainty. *Bulletin of the Seismological Society of America*, 95(2), 684–698.
+- Aki, K., y Richards, P. G. (2002). *Quantitative Seismology* (2.ª ed.). University Science Books. (Tensor de momento a partir de rumbo, buzamiento y deslizamiento.)
+- Frohlich, C. (1992). Triangle diagrams: ternary graphs to display similarity and diversity of earthquake focal mechanisms. *Physics of the Earth and Planetary Interiors*, 75, 193–198.
+- International Seismological Centre (2026). ISC-GEM Earthquake Catalogue. https://doi.org/10.31905/d808b825
+- Storchak, D. A., Di Giacomo, D., Bondár, I., Engdahl, E. R., Harris, J., Lee, W. H. K., Villaseñor, A., y Bormann, P. (2013). Public release of the ISC-GEM Global Instrumental Earthquake Catalogue (1900–2009). *Seismological Research Letters*, 84(5), 810–815. https://doi.org/10.1785/0220130034
+- Storchak, D. A., et al. (2015). The ISC-GEM Global Instrumental Earthquake Catalogue (1900–2009): Introduction. *Physics of the Earth and Planetary Interiors*, 239, 48–63. https://doi.org/10.1016/j.pepi.2014.06.009
+- Di Giacomo, D., Engdahl, E. R., y Storchak, D. A. (2018). The ISC-GEM Earthquake Catalogue (1904–2014): status after the Extension Project. *Earth System Science Data*, 10, 1877–1899. https://doi.org/10.5194/essd-10-1877-2018
+- Di Giacomo, D., Bondár, I., Storchak, D. A., Engdahl, E. R., Bormann, P., y Harris, J. (2015). ISC-GEM: Global Instrumental Earthquake Catalogue (1900–2009), III. Re-computed MS and mb, proxy MW, final magnitude composition and completeness assessment. *Physics of the Earth and Planetary Interiors*, 239, 33–47. https://doi.org/10.1016/j.pepi.2014.06.005
 
 ## Estructura del código
 

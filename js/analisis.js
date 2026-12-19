@@ -115,7 +115,8 @@ function interseccion(p1x, p1y, p2x, p2y, q1x, q1y, q2x, q2y) {
 }
 
 // ---------- Frecuencia-magnitud ----------
-// Mc por máxima curvatura (+0.2, Woessner y Wiemer 2005) y b por máxima verosimilitud (Aki 1965, Utsu)
+// Mc por máxima curvatura (+0.2, Woessner y Wiemer 2005), b por máxima verosimilitud con corrección por
+// intervalo de magnitud (Aki 1965; Utsu 1965) y su error estándar según Shi y Bolt (1982)
 function estadisticaFM(mags, dM = 0.1) {
   const m = mags.filter(Number.isFinite).map((v) => Math.round(v / dM) * dM);
   if (m.length < 2) return null;
@@ -134,7 +135,10 @@ function estadisticaFM(mags, dM = 0.1) {
     const den = media - (mc - dM / 2);
     if (den > 0) {
       b = Math.LOG10E / den;
-      errB = b / Math.sqrt(sobre.length);
+      // Error estándar de Shi y Bolt (1982)
+      const n = sobre.length;
+      const sc = sobre.reduce((q, v) => q + (v - media) ** 2, 0);
+      errB = 2.30 * b * b * Math.sqrt(sc / (n * (n - 1)));
     }
   }
   const bins = [...hist.keys()].map(Number).sort((p, q) => p - q);

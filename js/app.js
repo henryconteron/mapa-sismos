@@ -58,7 +58,7 @@ const BASES = {
     maxZoom: 17, attribution: 'Mapa &copy; OpenTopoMap (CC-BY-SA), datos &copy; OpenStreetMap'
   })],
   sat: ['Satélite (Esri)', L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 19, attribution: 'Imágenes &copy; Esri, Maxar, Earthstar Geographics'
+    maxZoom: 19, attribution: 'Imágenes: Esri, Vantor, Earthstar Geographics y la comunidad de usuarios GIS'
   })]
 };
 let baseActual = BASES[PARAMS.get('b')] ? PARAMS.get('b') : 'topo';
@@ -158,14 +158,29 @@ const NOMBRES_TIPO = {
   'Subduction_Thrust': 'Cabalgamiento de subducción', 'Sinistral_Transform': 'Transformante sinestral'
 };
 
+// La GEM GAF-DB guarda varios valores como "(más probable, mínimo, máximo)"
+function valorGAF(v, unidad = '') {
+  if (v === undefined || v === null || v === '') return undefined;
+  const m = String(v).match(/^\(\s*([^,]*)\s*,\s*([^,]*)\s*,\s*([^)]*)\)$/);
+  if (!m) return String(v) + unidad;
+  const n = (x) => (x.trim() === '' ? null : Number(x));
+  const [pref, min, max] = [n(m[1]), n(m[2]), n(m[3])];
+  if (!Number.isFinite(pref)) return undefined;
+  const f = (x) => String(+x.toFixed(2));
+  let t = f(pref) + unidad;
+  if (Number.isFinite(min) && Number.isFinite(max)) t += ` (rango ${f(min)}–${f(max)}${unidad})`;
+  return t;
+}
+
 function popupFalla(entrada, p, titulo) {
   const filas = [];
   const agregar = (k, v) => { if (v !== undefined && v !== null && v !== '') filas.push(filaTabla(k, escaparHTML(v))); };
   agregar('Tipo', NOMBRES_TIPO[p.slip_type] || p.slip_type);
-  agregar('Buzamiento', p.average_dip);
+  agregar('Buzamiento', valorGAF(p.average_dip, '°'));
   agregar('Dirección de buzamiento', p.dip_dir);
-  agregar('Tasa de deslizamiento (mm/a)', p.net_slip_rate);
-  agregar('Prof. sismogénica (km)', p.upper_seis_depth !== undefined ? `${p.upper_seis_depth} – ${p.lower_seis_depth}` : undefined);
+  agregar('Tasa de deslizamiento neta', valorGAF(p.net_slip_rate, ' mm/a'));
+  const sup = valorGAF(p.upper_seis_depth), inf = valorGAF(p.lower_seis_depth);
+  agregar('Prof. sismogénica', sup !== undefined && inf !== undefined ? `${sup} – ${inf} km` : undefined);
   agregar('Catálogo', p.catalog_name);
   agregar('Referencia', p.reference);
   agregar('ID', p.catalog_id);
@@ -484,7 +499,7 @@ function dibujarGraficos() {
   if (!est) { $('texto-b').textContent = ''; return; }
   let texto = `Mc ≈ ${est.mc.toFixed(1)} (máxima curvatura + 0.2). `;
   if (est.b) {
-    texto += `b = ${est.b.toFixed(2)} ± ${est.errB.toFixed(2)} con ${est.nSobre} sismos ≥ Mc (máxima verosimilitud, Aki-Utsu). `;
+    texto += `b = ${est.b.toFixed(2)} ± ${est.errB.toFixed(2)} con ${est.nSobre} sismos ≥ Mc (máxima verosimilitud de Aki-Utsu; error de Shi y Bolt). `;
     if (est.nSobre < 50) texto += 'Son pocos sismos: el valor es muy incierto. ';
   } else {
     texto += 'No hay sismos suficientes sobre Mc para estimar b. ';

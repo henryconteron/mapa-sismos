@@ -31,7 +31,16 @@ function popupMecanismo(m) {
   if (m.lugar) html += filaTabla('Lugar', escaparHTML(m.lugar));
   if (Number.isFinite(m.tiempo)) html += filaTabla('Hora Ecuador', fechaLocal(m.tiempo));
   html += filaTabla('Profundidad', Number.isFinite(prof) ? prof.toFixed(1) + ' km' + (Number.isFinite(m.profTM) ? ' (del tensor)' : '') : '?');
-  html += filaTabla('Tipo', clasificarMecanismo(m.plano1 && m.plano1.desliz));
+  const M = tensorDe(m);
+  if (M) {
+    const ej = ejesPTB(M);
+    const eje = (x) => `${fmt(x.acimut, 0)}° / ${fmt(x.inmersion, 0)}°`;
+    html += filaTabla('Tipo', clasificarFrohlich(ej) + ' <span class="hint">(Frohlich 1992)</span>');
+    html += filaTabla('Eje P', eje(ej.P) + ' <span class="hint">acimut / inmersión</span>');
+    html += filaTabla('Eje T', eje(ej.T));
+  } else {
+    html += filaTabla('Tipo', clasificarMecanismo(m.plano1 && m.plano1.desliz));
+  }
   html += filaTabla('Plano 1', textoPlano(m.plano1));
   html += filaTabla('Plano 2', textoPlano(segundoPlano(m)));
   html += filaTabla('Fuente', escaparHTML(m.fuente) + (m.fuenteTM ? ` (solución ${escaparHTML(String(m.fuenteTM).toUpperCase())})` : ''));

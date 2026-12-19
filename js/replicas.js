@@ -243,8 +243,9 @@ function textoReplicas() {
   if (aj && aj.mc != null) h += fila('Completitud usada', `M ≥ ${aj.mc.toFixed(1)} (${aj.tiempos.length} réplicas)`);
   if (aj && aj.K) {
     const pm = (v, d, k) => `${v.toFixed(d)}${Number.isFinite(k) ? ' ± ' + k.toFixed(d) : ''}`;
-    h += fila('Omori modificada', `p = ${pm(aj.p, 2, aj.errP)} · c = ${pm(aj.c, aj.c < 0.1 ? 3 : 2, aj.errC)} días · K = ${pm(aj.K, 1, aj.errK)} réplicas/día`);
-    if (aj.b) h += fila('Valor b', `${aj.b.toFixed(2)} ± ${aj.errB.toFixed(2)} (Aki)`);
+    if (aj.enBorde) h += fila('Omori modificada', `sin ajuste fiable: p o c quedaron en el límite de búsqueda (p = ${aj.p.toFixed(2)}, c = ${aj.c.toPrecision(2)} días). La secuencia no sigue bien la ley de Omori con estos datos.`);
+    else h += fila('Omori modificada', `p = ${pm(aj.p, 2, aj.errP)} · c = ${pm(aj.c, aj.c < 0.1 ? 3 : 2, aj.errC)} días · K = ${pm(aj.K, 1, aj.errK)} réplicas/día`);
+    if (aj.b) h += fila('Valor b', `${aj.b.toFixed(2)} ± ${aj.errB.toFixed(2)} (Aki-Utsu; error de Shi y Bolt)`);
     const tAhora = (Date.now() - e.tiempo) / DIA;
     const fiable = !aj.enBorde && aj.n >= 30 && aj.p >= 0.5 && aj.b >= 0.5 && aj.b <= 1.8;
     if (fiable && tAhora <= 365 && q.fin >= Date.now() - DIA) {
@@ -259,7 +260,6 @@ function textoReplicas() {
   }
   h += '</table>';
   let notas = 'El catálogo del USGS en Ecuador suele estar completo solo desde M 4 aprox.; el IG-EPN registra muchas más réplicas pequeñas.';
-  if (aj && aj.enBorde) notas += ' El ajuste quedó en el borde del rango de búsqueda, tómalo con pinzas.';
   if (aj && aj.K && aj.c > 1) notas += ' Una c grande suele reflejar réplicas que faltan en las primeras horas, no física.';
   return h + `<p class="hint">${notas}</p>`;
 }

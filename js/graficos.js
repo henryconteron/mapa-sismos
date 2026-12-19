@@ -284,6 +284,12 @@ function graficoPerfil(lienzo, perfil, relieve) {
     invertirY: true, etiquetaX: 'Distancia desde A (km)', etiquetaY: 'Profundidad (km)',
     arriba: arribaProf, alto: altoProf
   });
+  {
+    // Exageración vertical del panel de profundidad (1 = misma escala en ambos ejes)
+    const ev = (perfil.longitud / area.w) / ((Math.max(yMax, profMax) + 5) / area.h);
+    ctx.fillStyle = '#4a5560'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText(`Exag. vertical ×${ev >= 10 ? Math.round(ev) : ev.toFixed(ev < 1 ? 2 : 1)}`, area.x + area.w - 4, area.y + area.h - 3);
+  }
   for (const c of perfil.cruces) {
     const x = tx(c.along);
     ctx.beginPath();

@@ -24,12 +24,12 @@ function textoErupcion(a) {
 function popupVolcan(v) {
   let html = `<h3>${escaparHTML(v.nombre)}</h3><table>`;
   html += filaTabla('Tipo', escaparHTML(v.tipo));
-  html += filaTabla('Altura', `${v.elev.toLocaleString('es-EC')} m`);
+  html += filaTabla(v.elev < 0 ? 'Profundidad' : 'Altura', v.elev < 0 ? `${(-v.elev).toLocaleString('es-EC')} m bajo el nivel del mar` : `${v.elev.toLocaleString('es-EC')} m s.n.m.`);
   html += filaTabla('Última erupción', textoErupcion(v.ultima));
   html += filaTabla('País', escaparHTML(v.pais));
   html += '</table>';
   const cerca = visibles(Estado.recientes).filter((e) => distanciaKm(v.lat, v.lon, e.lat, e.lon) <= 15);
-  html += `<p class="nota">${cerca.length ? `${cerca.length} sismos recientes cargados a ≤ 15 km (M máx ${fmt(Math.max(...cerca.map((e) => e.mag).filter(Number.isFinite)))}).` : 'Ningún sismo reciente cargado a ≤ 15 km.'} Para el estado actual del volcán revisa el IG-EPN.</p>`;
+  html += `<p class="nota">${cerca.length ? `${cerca.length} sismos recientes cargados a ≤ 15 km (M máx ${fmt(Math.max(...cerca.map((e) => e.mag).filter(Number.isFinite)))}).` : 'Ningún sismo reciente cargado a ≤ 15 km.'} Para el estado actual del volcán revisa ${/^Colombia$/.test(v.pais) ? 'el Servicio Geológico Colombiano' : (/Colombia/.test(v.pais) ? 'el IG-EPN y el Servicio Geológico Colombiano' : 'el IG-EPN')}.</p>`;
   html += `<a href="https://volcano.si.edu/volcano.cfm?vn=${v.numero}" target="_blank" rel="noopener">Ficha en el Global Volcanism Program</a>`;
   return html;
 }

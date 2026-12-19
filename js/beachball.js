@@ -49,6 +49,59 @@ function planoAuxiliar(rumbo, buz, desliz) {
   };
 }
 
+// Valores y vectores propios de una matriz simétrica 3×3 (método de Jacobi)
+function autovectores3(M) {
+  const A = M.map((f) => f.slice());
+  const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let barrido = 0; barrido < 50; barrido++) {
+    let fuera = 0;
+    for (let p = 0; p < 2; p++) for (let q = p + 1; q < 3; q++) fuera += A[p][q] * A[p][q];
+    if (fuera < 1e-30) break;
+    for (let p = 0; p < 2; p++) {
+      for (let q = p + 1; q < 3; q++) {
+        if (Math.abs(A[p][q]) < 1e-300) continue;
+        const th = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]);
+        const c = Math.cos(th), s = Math.sin(th);
+        for (let k = 0; k < 3; k++) {
+          const akp = A[k][p], akq = A[k][q];
+          A[k][p] = c * akp - s * akq; A[k][q] = s * akp + c * akq;
+        }
+        for (let k = 0; k < 3; k++) {
+          const apk = A[p][k], aqk = A[q][k];
+          A[p][k] = c * apk - s * aqk; A[q][k] = s * apk + c * aqk;
+        }
+        for (let k = 0; k < 3; k++) {
+          const vkp = V[k][p], vkq = V[k][q];
+          V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq;
+        }
+      }
+    }
+  }
+  return [0, 1, 2].map((i) => ({ valor: A[i][i], vector: [V[0][i], V[1][i], V[2][i]] })).sort((a, b) => b.valor - a.valor);
+}
+
+// Acimut e inmersión (grados) de un eje dado en Norte, Este, Abajo
+function acimutInmersion(v) {
+  let [n, e, d] = v;
+  if (d < 0) { n = -n; e = -e; d = -d; }
+  return { acimut: ((Math.atan2(e, n) / RAD) + 360) % 360, inmersion: Math.asin(Math.min(1, d)) / RAD };
+}
+
+// Ejes T (tensión), B (nulo) y P (presión) del tensor
+function ejesPTB(M) {
+  const [t, b, p] = autovectores3(M);
+  return { T: acimutInmersion(t.vector), B: acimutInmersion(b.vector), P: acimutInmersion(p.vector) };
+}
+
+// Clasificación de Frohlich (1992) por la inmersión de los ejes
+function clasificarFrohlich(ejes) {
+  if (ejes.T.inmersion > 50) return 'Inversa';
+  if (ejes.B.inmersion > 60) return 'Rumbo';
+  if (ejes.P.inmersion > 60) return 'Normal';
+  return ejes.T.inmersion >= ejes.P.inmersion ? 'Oblicua (componente inversa)' : 'Oblicua (componente normal)';
+}
+
+// Clasificación aproximada por el ángulo de deslizamiento de un solo plano (para CSV sin tensor)
 function clasificarMecanismo(desliz) {
   if (!Number.isFinite(desliz)) return 'Sin clasificar';
   const r = ((desliz + 180) % 360 + 360) % 360 - 180;

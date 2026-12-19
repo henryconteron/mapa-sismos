@@ -15,7 +15,7 @@ const capaGeo = L.tileLayer('https://tiles.macrostrat.org/carto/{z}/{x}/{y}.png'
 });
 const capaSombra = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
   pane: 'sombra', opacity: 0.55, maxZoom: 19, maxNativeZoom: 16,
-  attribution: 'Relieve sombreado &copy; Esri, USGS, NGA, NASA, CGIAR'
+  attribution: 'Relieve sombreado: Esri, Vantor, Airbus DS, USGS, NGA, NASA, CGIAR y otros'
 });
 controlCapas.addOverlay(capaGeo, 'Mapa geológico (Macrostrat)');
 controlCapas.addOverlay(capaSombra, 'Relieve sombreado (Esri)');
