@@ -18,24 +18,35 @@ function dibujarHistoricos() {
 }
 
 async function cargarHistoricos() {
-  if (Historico.cargando) return;
+  const solicitud = Symbol();
+  Historico.solicitud = solicitud;
+  const zona = zonaActual();
+  Historico.consulta = null;
   const magMin = Math.max(4.5, Number($('hist-mag').value) || 5);
   Historico.cargando = true;
-  estado('Leyendo el catálogo ISC-GEM…');
+  Historico.eventos = [];
+  Historico.cargados = false;
+  avisarCambio();
+  informar('estado-hist', 'Leyendo el catálogo ISC-GEM…');
   try {
-    Historico.eventos = await cargarHistorico(zonaActual(), magMin);
-    Historico.cargados = true;
+    const { eventos, avisos } = await cargarHistorico(zona, magMin);
+    if (Historico.solicitud !== solicitud) return;
+    Historico.consulta = { zona, magMin, avisos };
+    Historico.eventos = eventos;
+    Historico.cargados = !avisos.length;
     const n = Historico.eventos.length;
     let msg = `${plural(n, 'sismo histórico', 'sismos históricos')} ISC-GEM con M ≥ ${magMin}`;
     if (n) msg += ` (${new Date(Historico.eventos[0].tiempo).getUTCFullYear()}–${new Date(Historico.eventos[n - 1].tiempo).getUTCFullYear()})`;
-    estado(msg + '. Borde punteado en el mapa.');
+    if (avisos.length) msg = 'Resultado parcial. ' + msg + ' (' + avisos.join(', ') + ')';
+    informar('estado-hist', msg + '.', !!avisos.length);
     actualizarRangoTiempo();
     avisarCambio();
   } catch (err) {
+    if (Historico.solicitud !== solicitud) return;
     console.error(err);
-    estado('No pude leer el catálogo ISC-GEM. Revisa la conexión e inténtalo otra vez.', true);
+    informar('estado-hist', 'No pude leer el catálogo ISC-GEM. Revisa la conexión e inténtalo otra vez.', true);
   } finally {
-    Historico.cargando = false;
+    if (Historico.solicitud === solicitud) Historico.cargando = false;
   }
 }
 
@@ -45,10 +56,27 @@ $('hist-mag').addEventListener('change', () => {
   if ($('lyr-hist').checked) cargarHistoricos();
   actualizarURL();
 });
-$('perfil-hist').addEventListener('change', actualizarPerfil);
+$('perfil-hist').addEventListener('change', () => { actualizarPerfil(); actualizarURL(); });
+$('lyr-hist').addEventListener('change', avisarCambio);
+
+function invalidarHistorico() {
+  Object.assign(Historico, { solicitud: null, eventos: [], cargados: false, cargando: false, consulta: null });
+  informar('estado-hist', mapa.hasLayer(capaHist) ? 'Zona modificada. Actualiza para consultar ISC-GEM.' : '');
+  avisarCambio();
+}
+$('region').addEventListener('change', invalidarHistorico);
+mapa.on('moveend', () => { if ($('region').value === 'vista') invalidarHistorico(); });
+$('reload').addEventListener('click', () => {
+  if (mapa.hasLayer(capaHist) && !Historico.cargados) cargarHistoricos();
+});
 
 Ganchos.trasCambio.unshift(dibujarHistoricos);
-Ganchos.conjuntos.historicos = () => visibles(Historico.eventos);
+Ganchos.conjuntos.historicos = () => mapa.hasLayer(capaHist) ? visibles(Historico.eventos) : [];
+Ganchos.avisosFM.historicos = () => mapa.hasLayer(capaHist) && Historico.consulta?.avisos.length
+  ? 'Catálogo histórico parcial. Se omite el ajuste de frecuencia y magnitud.' : '';
+Ganchos.contexto.push(ctx => {
+  if (mapa.hasLayer(capaHist)) ctx.historicos = Historico.consulta;
+});
 Ganchos.exportables.push(() => (mapa.hasLayer(capaHist) ? visibles(Historico.eventos) : []));
 
 
@@ -56,8 +84,11 @@ Ganchos.exportables.push(() => (mapa.hasLayer(capaHist) ? visibles(Historico.eve
 const Tiempo = { t0: NaN, t1: NaN, reloj: null, pendiente: false };
 
 function tiemposCargados() {
-  const listas = [Estado.recientes, Historico.eventos];
-  if (typeof Mecanismos !== 'undefined') listas.push(Mecanismos.usgs, Mecanismos.locales);
+  const listas = [];
+  if (mapa.hasLayer(capaSismos)) listas.push(Estado.recientes);
+  if (mapa.hasLayer(capaHist)) listas.push(Historico.eventos);
+  if (typeof Replicas !== 'undefined' && mapa.hasLayer(capaReplicas)) listas.push(Replicas.eventos);
+  if (typeof Mecanismos !== 'undefined' && mapa.hasLayer(capaFM)) listas.push(Mecanismos.usgs, Mecanismos.locales);
   const t = [];
   for (const l of listas) for (const e of l) if (Number.isFinite(e.tiempo)) t.push(e.tiempo);
   return t;
@@ -65,7 +96,7 @@ function tiemposCargados() {
 
 function actualizarRangoTiempo() {
   const t = tiemposCargados();
-  if (!t.length) { Tiempo.t0 = Tiempo.t1 = NaN; return; }
+  if (!t.length) { Tiempo.t0 = Tiempo.t1 = NaN; textoTiempo(); return; }
   Tiempo.t0 = Math.min(...t);
   Tiempo.t1 = Math.max(...t);
   textoTiempo();
@@ -78,7 +109,7 @@ function textoTiempo() {
       : 'Mostrando todo.';
     return;
   }
-  const n = visibles(Estado.recientes).length + visibles(Historico.eventos).length;
+  const n = eventosExportar().length;
   $('tiempo-texto').textContent = `Hasta ${fechaCorta(Estado.hasta)}: ${plural(n, 'sismo', 'sismos')} en el mapa.`;
 }
 
@@ -120,7 +151,13 @@ $('tiempo').addEventListener('input', () => { detener(); actualizarRangoTiempo()
 $('btn-play').addEventListener('click', reproducir);
 $('velocidad').addEventListener('change', () => { if (Tiempo.reloj) { detener(); reproducir(); } });
 // Cuando llegan datos nuevos se vuelve a mostrar todo
-Ganchos.trasCambio.push(() => { if (!Tiempo.reloj && Estado.hasta === Infinity) actualizarRangoTiempo(); });
+Ganchos.trasCambio.push(() => {
+  if (Tiempo.reloj) return;
+  actualizarRangoTiempo();
+  if (Number.isFinite(Estado.hasta) && Tiempo.t1 > Tiempo.t0) {
+    $('tiempo').value = Math.round(1000 * (Estado.hasta - Tiempo.t0) / (Tiempo.t1 - Tiempo.t0));
+  }
+});
 
 // ---------- Enlace ----------
 Ganchos.estadoURL.push({

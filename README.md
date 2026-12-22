@@ -11,7 +11,9 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 - Color según la profundidad del hipocentro y tamaño según la magnitud.
 - Leyenda abajo a la derecha que cambia sola: muestra solo las capas que están activas y tienen algo dibujado (sismos, históricos, mecanismos, volcanes, placa, réplicas, fallas, perfil, medición, ubicación).
 - Ventana con magnitud, hora local de Ecuador y UTC, profundidad, coordenadas y enlace a la ficha del evento en la fuente.
-- Une los eventos que aparecen en las dos fuentes (≤ 30 s y ≤ 60 km de diferencia, un criterio práctico propio) y guarda el enlace a ambas; se muestra la solución del USGS.
+- Los rangos personalizados incluyen ambos días hasta 23:59:59.999. La hora inicial es Ecuador continental (UTC−5), con opción UTC. Los enlaces anteriores sin zona conservan UTC. Las ventanas móviles se calculan por duración y se actualizan al abrir el enlace. Las horas de las fichas se muestran en hora continental y UTC.
+- El mapa comprueba la fecha, el rectángulo, la magnitud y la profundidad de los sismos recientes. Indica los descartes y marca la consulta como parcial. Para EMSC usa la profundidad declarada y, si falta, el opuesto de la coordenada Z finita. Una profundidad negativa requiere ajustar el mínimo. Los rangos invertidos se rechazan antes de consultar.
+- Para unir USGS y EMSC se usan diferencias de hasta 30 segundos y 60 km en superficie, inclusive. Es una regla de asociación propia. Solo se unen dos registros si cada uno tiene un único candidato y ambos se corresponden. Se retiene la solución USGS y se conserva el ID de EMSC. Si hay alternativas se muestran por separado y se marca la ambigüedad. Los recuentos pueden incluir soluciones distintas del mismo evento.
 - Capa de fallas activas con su tipo, buzamiento, tasa de deslizamiento y referencia cuando la base las trae.
 - Capa para trazas propias: se lee del archivo `data/falla_porotoyacu.geojson` o se carga cualquier GeoJSON desde el panel (se dibuja solo en el navegador).
 
@@ -19,8 +21,9 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 
 - **Gráficos** de magnitud contra tiempo, número acumulado de sismos y distribución frecuencia-magnitud, siempre con los sismos que pasan los filtros. Al pasar el cursor o tocar un punto se ve el sismo.
 - **Mc y valor b**: Mc por máxima curvatura (+0.2, Woessner y Wiemer 2005), b por máxima verosimilitud con corrección por intervalo de magnitud (Aki 1965; Utsu 1965) y error estándar de Shi y Bolt (1982). Son una estimación rápida: si mezclan tipos de magnitud (mb, ML, Mw…) el mapa lo avisa, porque el resultado pierde sentido.
-- **Exportar** los sismos visibles a CSV (se abre bien en Excel, con tildes) o GeoJSON (para QGIS o ArcGIS).
-- **Copiar enlace**: la dirección guarda la vista, el mapa base, los filtros, el perfil y las capas activas, así que otra persona abre el mismo mapa.
+- **Exportar** genera CSV o GeoJSON de las capas sísmicas visibles hasta el corte temporal. Un ID de ComCat repetido entre capas se cuenta una vez. Los IDs EMSC tienen su propio espacio. No se fusionan por proximidad los eventos de catálogos históricos y recientes con identificadores diferentes. El perfil admite excluir históricos y la tabla de fallas trabaja con recientes visibles.
+- Los campos adicionales contienen la consulta efectiva, procedencia, asociaciones, diferencias absolutas en milisegundos y kilómetros y marcas de ambigüedad. CSV conserva las estructuras como JSON en celdas. Al seleccionar la zona visible, el rectángulo de consulta en la exportación puede revelar el área de trabajo.
+- **Copiar enlace** guarda filtros y vista. Tras localizarte con GPS, el centro desaparece del enlace salvo que lo incluyas expresamente para una sola copia. La casilla muestra las coordenadas que se compartirán. El perfil conserva sus extremos. La zona visible depende de la pantalla y del centro de destino. Los servidores de teselas reciben solicitudes del área explorada.
 
 ### Perfil de profundidad y cercanía a fallas
 
@@ -41,7 +44,10 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 ### Modo campo (sin conexión)
 
 - La página se puede instalar como app en el celular ("Agregar a pantalla de inicio") y abre sin internet.
-- Guarda los últimos sismos consultados; si no hay conexión, muestra esos y la fecha en que se guardaron.
+- Conserva la última consulta de sismos recientes en la que respondieron todas las fuentes seleccionadas sin alcanzar el límite de resultados. Si falla una fuente, el resultado parcial queda identificado y no reemplaza la copia. Si fallan todas, solo se recupera una copia con los mismos filtros, fuentes y opción de unión. Para períodos móviles se muestra el intervalo original de la copia.
+- La copia incluye hasta 4000 eventos. Si se supera esa cantidad o el dispositivo no permite guardarla, el mapa lo indica y conserva la anterior. Las copias antiguas sin filtros no se reutilizan. Antes de salir a campo, actualiza con conexión y verifica la recarga sin red.
+- La instalación local incluye Leaflet 1.9.4, Slab2, GEM y volcanes. El navegador conserva la versión anterior si falla la instalación. Con el trabajador activo, los archivos guardados pueden suplir una caída de red o un error HTTP 5xx. Comprueba los avisos del panel.
+- Las teselas guardadas se revisan por sus cabeceras de vigencia o por un período de siete días si faltan. Una copia vencida puede mostrarse con aviso si no se puede renovar. El almacenamiento disponible y los permisos del proveedor condicionan la cobertura.
 - Guarda las zonas del mapa base que ya se vieron (hasta unas 800 teselas). No descarga zonas por adelantado: para tener una zona en campo, recórrela antes con conexión a los niveles de acercamiento que vayas a usar. Si un servidor de mapas no lo permite, esa capa no queda guardada.
 - **Mi ubicación** usa el GPS del celular y muestra las trazas de falla más cercanas y los sismos cargados a ≤ 25 km.
 
@@ -64,8 +70,8 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 - La ventana de búsqueda por defecto es la de Gardner y Knopoff (1974) para esa magnitud, y se puede cambiar. Las réplicas se piden al USGS y se dibujan en el mapa.
 - Ajusta la **ley de Omori modificada**, n(t) = K / (t + c)^p, por máxima verosimilitud (Ogata, 1983), con errores estándar a partir de la matriz de información. Solo usa réplicas sobre la magnitud de completitud.
 - Muestra la réplica mayor y su diferencia con el principal (ley de Båth, típica ≈ 1.2) y el valor b de la secuencia.
-- Para secuencias de menos de un año con un ajuste razonable, calcula la probabilidad de réplicas en los próximos 7 días con el modelo genérico de Reasenberg y Jones (1989). Es un cálculo de referencia, no un pronóstico oficial.
-- El catálogo del USGS en Ecuador suele estar completo solo desde M 4 aprox., así que en secuencias pequeñas hay pocas réplicas para ajustar.
+- El análisis es exploratorio. La selección por tiempo y distancia puede incluir eventos independientes. El ajuste usa parámetros de esta secuencia y depende de la cobertura del catálogo. Si se alcanza el límite de 20 000 eventos, acorta la consulta. En ese caso se omiten el ajuste de Omori y las estimaciones de Mc y b de las réplicas.
+- No se muestran probabilidades de réplicas a siete días. Sigue pendiente evaluar su calibración regional.
 
 ## Fuentes de datos
 
@@ -152,7 +158,7 @@ Las teselas y la consulta de unidades son de Macrostrat, bajo [CC BY 4.0](https:
 | `js/perfil.js`, `js/mecanismos.js`, `js/historico.js`, `js/campo.js` | Cada mejora por separado |
 | `js/volcanes.js`, `js/slab.js`, `js/geologia.js` | Volcanes, placa subducida, mapa geológico y relieve sombreado |
 | `js/medicion.js` | Distancias, rumbos, coordenadas UTM y descarga en PNG |
-| `js/replicas.js` | Ventana de réplicas, ajuste de Omori, Båth y probabilidad de Reasenberg y Jones |
+| `js/replicas.js` | Ventana de réplicas, ajuste de Omori y diferencia de magnitudes de Båth |
 | `js/leyenda.js` | Leyenda automática del mapa |
 | `sw.js`, `manifest.webmanifest` | Funcionamiento sin conexión e instalación como app |
 
@@ -183,7 +189,7 @@ Ejemplo de estructura:
 
 ## Actualizar la versión publicada
 
-Los archivos de `index.html` llevan `?v=AAAAMMDD` al final (por ejemplo `js/app.js?v=20261219`). Al cambiar el código, sube ese número en todas las líneas y la constante `VERSION` de `sw.js`, para que los navegadores no sigan usando la copia anterior guardada.
+Los archivos de `index.html` llevan `?v=AAAAMMDD-revisión` al final (por ejemplo `js/app.js?v=20261219-3`). Al cambiar el código, sube ese número en todas las líneas y la constante `VERSION` de `sw.js`, para que los navegadores no sigan usando la copia anterior guardada.
 
 ## Uso local
 
@@ -195,6 +201,20 @@ python3 -m http.server 8000
 
 Luego entra a http://localhost:8000. Abrir `index.html` directamente con doble clic no carga las capas de `data/` ni el modo sin conexión, por las restricciones del navegador.
 
+## Pruebas de regresión locales
+
+Se probaron Python 3.13, Playwright 1.66.1, Edge y Node 24. La variable BROWSER_CHANNEL permite elegir otro canal de Chromium. Los ensayos usan un servidor de bucle local, un perfil temporal y consultas interceptadas sin credenciales. Desde la raíz ejecuta los tres comandos por separado. Cada programa devuelve un código distinto de cero si hay fallos.
+
+```sh
+python -B -X utf8 tests/regresion.py
+python -B -X utf8 tests/hito2.py
+node tests/teselas.cjs
+```
+
+La primera batería comprueba estados, recuperación sin conexión, perfiles y ajuste de Omori con datos conocidos. La segunda prueba filtros desde un navegador en Tokio, asociaciones, exportación, visibilidad, GPS simulado y recursos sin CDN. La tercera simula el almacenamiento y la red del trabajador para comprobar caducidad y errores.
+
 ## Licencia
+
+Leaflet 1.9.4 se incluye sin modificar en vendor/leaflet con su [licencia BSD de dos cláusulas](vendor/leaflet/LICENSE). Se mantienen las comprobaciones de integridad de las hojas de estilo y del JavaScript.
 
 Código bajo licencia [MIT](LICENSE). Los datos de fallas en `data/fallas_gem_ecuador.geojson` siguen la licencia CC BY-SA 4.0 de la GEM GAF-DB. Los volcanes en `data/volcanes_gvp.geojson` vienen del Smithsonian GVP (CC0).

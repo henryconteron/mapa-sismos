@@ -5,7 +5,7 @@ const USGS_FDSN = 'https://earthquake.usgs.gov/fdsnws/event/1/query?';
 const EMSC_FDSN = 'https://www.seismicportal.eu/fdsnws/event/1/query?';
 
 function isoSinZona(fecha) {
-  return fecha.toISOString().slice(0, 19);
+  return fecha.toISOString().slice(0, -1);
 }
 
 function eventoUSGS(e, fuente = 'USGS') {
@@ -13,9 +13,9 @@ function eventoUSGS(e, fuente = 'USGS') {
     fuente,
     id: e.id,
     tiempo: e.properties.time,
-    lat: e.geometry.coordinates[1],
-    lon: e.geometry.coordinates[0],
-    prof: e.geometry.coordinates[2],
+    lat: e.geometry?.coordinates?.[1],
+    lon: e.geometry?.coordinates?.[0],
+    prof: e.geometry?.coordinates?.[2],
     mag: e.properties.mag,
     tipoMag: e.properties.magType,
     lugar: e.properties.place,
@@ -25,11 +25,25 @@ function eventoUSGS(e, fuente = 'USGS') {
   };
 }
 
+const TOPE_CATALOGO = 20000;
+
+// El plazo incluye la lectura del cuerpo, incluso si las cabeceras ya llegaron.
+async function pedirJSON(url) {
+  const control = new AbortController();
+  const reloj = setTimeout(() => control.abort(), 15000);
+  try {
+    const resp = await fetch(url, { signal: control.signal });
+    if (resp.status === 204) return { features: [] };
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    return await resp.json();
+  } finally {
+    clearTimeout(reloj);
+  }
+}
+
 async function consultarUSGS(params) {
-  const resp = await fetch(USGS_FDSN + new URLSearchParams({ format: 'geojson', ...params }));
-  if (resp.status === 204) return [];
-  if (!resp.ok) throw new Error('USGS respondió ' + resp.status);
-  const datos = await resp.json();
+  const datos = await pedirJSON(USGS_FDSN + new URLSearchParams({ format: 'geojson', ...params }));
+  if (!Array.isArray(datos.features)) throw new Error('Respuesta USGS no válida');
   return datos.features;
 }
 
@@ -39,7 +53,7 @@ async function cargarUSGS(f) {
     minlatitude: f.zona.minlat, maxlatitude: f.zona.maxlat,
     minlongitude: f.zona.minlon, maxlongitude: f.zona.maxlon,
     minmagnitude: f.magMin, mindepth: f.profMin, maxdepth: f.profMax,
-    orderby: 'time', limit: 20000
+    orderby: 'time', limit: TOPE_CATALOGO
   });
   return feats.map((e) => eventoUSGS(e));
 }
@@ -51,21 +65,18 @@ async function cargarEMSC(f) {
     minlat: f.zona.minlat, maxlat: f.zona.maxlat,
     minlon: f.zona.minlon, maxlon: f.zona.maxlon,
     minmag: f.magMin, mindepth: f.profMin, maxdepth: f.profMax,
-    orderby: 'time', limit: 20000
+    orderby: 'time', limit: TOPE_CATALOGO
   });
-  const resp = await fetch(EMSC_FDSN + q);
-  if (resp.status === 204) return [];
-  if (!resp.ok) throw new Error('EMSC respondió ' + resp.status);
-  const datos = await resp.json();
+  const datos = await pedirJSON(EMSC_FDSN + q);
   return datos.features.map((e) => {
     const p = e.properties;
     return {
       fuente: 'EMSC',
       id: p.unid || e.id,
       tiempo: Date.parse(p.time),
-      lat: p.lat ?? e.geometry.coordinates[1],
-      lon: p.lon ?? e.geometry.coordinates[0],
-      prof: p.depth ?? Math.abs(e.geometry.coordinates[2]),
+      lat: p.lat ?? e.geometry?.coordinates?.[1],
+      lon: p.lon ?? e.geometry?.coordinates?.[0],
+      prof: p.depth ?? (Number.isFinite(e.geometry?.coordinates?.[2]) ? -e.geometry.coordinates[2] : null),
       mag: p.mag,
       tipoMag: p.magtype,
       lugar: p.flynn_region,
@@ -76,27 +87,63 @@ async function cargarEMSC(f) {
   });
 }
 
-// Une eventos que parecen el mismo sismo en dos fuentes (≤ 30 s y ≤ 60 km).
-// Se conserva el de USGS y se guarda el enlace del otro.
+function dentroDeZona(e, zona) {
+  if (!Number.isFinite(e.lat) || Math.abs(e.lat) > 90 ||
+      !Number.isFinite(e.lon) || Math.abs(e.lon) > 180) return false;
+  if (e.lat < zona.minlat || e.lat > zona.maxlat) return false;
+  return [e.lon, e.lon + 360, e.lon - 360].some(lon => lon >= zona.minlon && lon <= zona.maxlon);
+}
+
+function eventoValido(e, zona, magMin) {
+  return dentroDeZona(e, zona) && Number.isFinite(e.tiempo) && Number.isFinite(+new Date(e.tiempo)) &&
+    Number.isFinite(e.mag) && e.mag >= magMin;
+}
+
+function cumpleConsulta(e, f) {
+  return eventoValido(e, f.zona, f.magMin) && e.tiempo >= +f.inicio && e.tiempo <= +f.fin &&
+    Number.isFinite(e.prof) && e.prof >= f.profMin && e.prof <= f.profMax;
+}
+
+function ordenarEventos(a, b) {
+  return a.tiempo - b.tiempo || a.fuente.localeCompare(b.fuente) ||
+    String(a.id).localeCompare(String(b.id)) || a.lat - b.lat || a.lon - b.lon;
+}
+
+// Solo se fusionan pares mutuamente únicos. En una cadena de candidatos
+// se conservan todos los eventos y se indica el número de coincidencias.
 function unirRepetidos(eventos) {
-  const ordenados = [...eventos].sort((a, b) => a.tiempo - b.tiempo);
-  const fuera = new Set();
-  for (let i = 0; i < ordenados.length; i++) {
-    const a = ordenados[i];
-    if (fuera.has(a)) continue;
-    for (let j = i + 1; j < ordenados.length; j++) {
-      const b = ordenados[j];
+  const lista = [...eventos].sort(ordenarEventos);
+  const candidatos = lista.map(() => ({ n: 0 }));
+  function anotar(i, j, km) {
+    const c = candidatos[i];
+    c.n++;
+    if (c.n === 1) { c.indice = j; c.km = km; }
+  }
+  for (let i = 0; i < lista.length; i++) {
+    const a = lista[i];
+    for (let j = i + 1; j < lista.length; j++) {
+      const b = lista[j];
       if (b.tiempo - a.tiempo > 30000) break;
-      if (fuera.has(b) || b.fuente === a.fuente) continue;
-      if (distanciaKm(a.lat, a.lon, b.lat, b.lon) <= 60) {
-        const [queda, sale] = a.fuente === 'USGS' ? [a, b] : [b, a];
-        queda.otras.push(sale);
-        fuera.add(sale);
-        if (sale === a) break;
-      }
+      if (a.fuente === b.fuente) continue;
+      const km = distanciaKm(a.lat, a.lon, b.lat, b.lon);
+      if (km > 60 + 1e-9) continue;
+      anotar(i, j, km);
+      anotar(j, i, km);
     }
   }
-  return ordenados.filter((e) => !fuera.has(e));
+  const salida = [];
+  lista.forEach((e, i) => {
+    const c = candidatos[i];
+    if (!c.n) salida.push(e);
+    else if (c.n > 1 || candidatos[c.indice].n > 1) {
+      salida.push({ ...e, ambiguo: true, candidatos: c.n });
+    } else if (e.fuente === 'USGS') {
+      const otro = lista[c.indice];
+      salida.push({ ...e, otras: [{ ...otro, distanciaKm: c.km,
+        diferenciaMs: Math.abs(e.tiempo - otro.tiempo) }] });
+    }
+  });
+  return salida;
 }
 
 // Sismicidad histórica: catálogos ISC-GEM principal y suplementario, servidos por el USGS (ComCat).
@@ -105,20 +152,33 @@ async function cargarHistorico(zona, magMin) {
     starttime: '1900-01-01',
     minlatitude: zona.minlat, maxlatitude: zona.maxlat,
     minlongitude: zona.minlon, maxlongitude: zona.maxlon,
-    minmagnitude: magMin, orderby: 'time-asc', limit: 20000
+    minmagnitude: magMin, orderby: 'time-asc', limit: TOPE_CATALOGO
   };
-  const [principal, suplementario] = await Promise.all([
-    consultarUSGS({ ...base, catalog: 'iscgem' }),
-    consultarUSGS({ ...base, catalog: 'iscgemsup' }).catch(() => [])
-  ]);
+  const resultados = await Promise.allSettled(['iscgem', 'iscgemsup'].map(
+    (catalog) => consultarUSGS({ ...base, catalog })));
+  const avisos = [];
+  if (resultados.every((r) => r.status === 'rejected')) throw new Error('ISC-GEM sin respuesta');
+  const catalogos = resultados.map((r, i) => {
+    const nombre = i ? 'suplementario' : 'principal';
+    if (r.status === 'rejected') {
+      avisos.push('falló el catálogo ' + nombre);
+      return [];
+    }
+    if (r.value.length >= TOPE_CATALOGO) avisos.push('tope del catálogo ' + nombre);
+    return r.value;
+  });
   const vistos = new Set();
   const salida = [];
-  for (const e of [...principal, ...suplementario]) {
+  let descartados = 0;
+  for (const e of catalogos.flat()) {
     if (vistos.has(e.id)) continue;
+    const evento = eventoUSGS(e, 'ISC-GEM (vía USGS)');
+    if (!eventoValido(evento, zona, magMin)) { descartados++; continue; }
     vistos.add(e.id);
-    salida.push(eventoUSGS(e, 'ISC-GEM (vía USGS)'));
+    salida.push(evento);
   }
-  return salida.sort((a, b) => a.tiempo - b.tiempo);
+  if (descartados) avisos.push(descartados + ' registros descartados');
+  return { eventos: salida.sort((a, b) => a.tiempo - b.tiempo), avisos };
 }
 
 // ---------- Mecanismos focales del USGS ----------
@@ -155,22 +215,22 @@ async function cargarMecanismosUSGS(zona, opciones, alAvanzar) {
     producttype: 'moment-tensor',
     orderby: 'time', limit: opciones.max
   });
-  const eventos = feats.map((e) => eventoUSGS(e));
+  const eventos = feats.map((e) => eventoUSGS(e)).filter(e => eventoValido(e, zona, opciones.magMin));
   const salida = [];
   const lote = 6;
   for (let i = 0; i < eventos.length; i += lote) {
     const parte = eventos.slice(i, i + lote);
-    const detalles = await Promise.allSettled(parte.map((e) => fetch(e.detalle).then((r) => r.json())));
+    const detalles = await Promise.allSettled(parte.map((e) => e.detalle ? pedirJSON(e.detalle) : null));
     detalles.forEach((d, k) => {
       if (d.status !== 'fulfilled') return;
-      const prods = d.value.properties.products?.['moment-tensor'];
+      const prods = d.value?.properties?.products?.['moment-tensor'];
       if (!prods || !prods.length) return;
       const preferido = [...prods].sort((a, b) => (b.preferredWeight || 0) - (a.preferredWeight || 0))[0];
       const tm = leerProductoTM(preferido);
-      if (!tm.tensor && !Number.isFinite(tm.plano1.rumbo)) return;
+      if (!tm.tensor && ![tm.plano1.rumbo, tm.plano1.buz, tm.plano1.desliz].every(Number.isFinite)) return;
       salida.push({ ...parte[k], ...tm });
     });
     if (alAvanzar) alAvanzar(Math.min(i + lote, eventos.length), eventos.length);
   }
-  return salida;
+  return { lista: salida, omitidos: feats.length - salida.length, tope: eventos.length >= opciones.max };
 }

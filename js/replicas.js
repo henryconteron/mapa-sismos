@@ -2,7 +2,7 @@
 // Secuencias de réplicas: ventana de Gardner y Knopoff (1974), ley de Omori modificada ajustada
 // por máxima verosimilitud (Ogata, 1983), ley de Båth y valor b de las réplicas.
 
-const Replicas = { principal: null, eventos: [], ajuste: null, candidatos: new Map(), puntos: { tasa: [], acum: [] }, cargando: false };
+const Replicas = { principal: null, consulta: null, error: false, eventos: [], ajuste: null, candidatos: new Map(), puntos: { tasa: [], acum: [] }, cargando: false };
 const capaReplicas = L.layerGroup();
 controlCapas.addOverlay(capaReplicas, 'Réplicas analizadas');
 const DIA = 86400000;
@@ -106,11 +106,6 @@ function ajustarOmori(t, S, T) {
   return { K, c, p, errK: err[0], errC: err[1], errP: err[2], n, S, T, logL: -opt.v, enBorde };
 }
 
-// Número esperado de réplicas con M >= m entre t1 y t2 días (Reasenberg y Jones, 1989)
-function esperadoRJ(aj, b, mc, m, t1, t2) {
-  return aj.K * Math.pow(10, -b * (m - mc)) * integralOmori(t1, t2, aj.c, aj.p);
-}
-
 // ---------- Interfaz ----------
 Ganchos.popupSismo.push((e) => {
   if (!Number.isFinite(e.mag) || e.mag < 4.5) return '';
@@ -163,37 +158,43 @@ $('btn-replicas').addEventListener('click', () => abrirHoja('replicas'));
 
 async function analizarReplicas() {
   const e = Replicas.principal;
-  if (!e || Replicas.cargando) return;
+  if (!e) return;
   const radio = Math.max(1, Math.min(1000, Number($('rep-radio').value) || 50));
   const dias = Math.max(1, Math.min(3650, Number($('rep-dias').value) || 100));
   const mMin = Number($('rep-mmin').value);
   const fin = Math.min(e.tiempo + dias * DIA, Date.now());
-  Replicas.cargando = true;
-  $('rep-texto').innerHTML = 'Pidiendo réplicas al USGS…';
+  const solicitud = Symbol();
+  Object.assign(Replicas, { solicitud, cargando: true, error: false, eventos: [], consulta: null, ajuste: null });
+  capaReplicas.clearLayers();
+  redibujarHoja();
   try {
     const feats = await consultarUSGS({
       latitude: e.lat.toFixed(4), longitude: e.lon.toFixed(4), maxradiuskm: radio,
       starttime: isoSinZona(new Date(e.tiempo + 1000)), endtime: isoSinZona(new Date(fin)),
-      minmagnitude: Number.isFinite(mMin) ? mMin : 2.5, orderby: 'time-asc', limit: 20000
+      minmagnitude: Number.isFinite(mMin) ? mMin : 2.5, orderby: 'time-asc', limit: TOPE_CATALOGO
     });
+    if (solicitud !== Replicas.solicitud) return;
     const evs = feats.map((f) => eventoUSGS(f)).filter((r) => r.id !== e.id && r.tiempo > e.tiempo && Number.isFinite(r.mag));
     Replicas.eventos = evs;
-    Replicas.consulta = { radio, dias, fin, mMin, tope: feats.length >= 20000 };
+    Replicas.consulta = { radio, dias, fin, mMin, tope: feats.length >= TOPE_CATALOGO };
     calcularReplicas();
   } catch (err) {
+    if (solicitud !== Replicas.solicitud) return;
     console.error(err);
+    Replicas.error = true;
     Replicas.eventos = [];
+    Replicas.consulta = null;
     Replicas.ajuste = null;
-    $('rep-texto').innerHTML = 'No pude leer el catálogo del USGS ahora. Revisa la conexión e inténtalo de nuevo.';
-  } finally {
-    Replicas.cargando = false;
   }
+  Replicas.cargando = false;
   dibujarReplicasMapa();
   redibujarHoja();
   actualizarURL();
 }
 
 function calcularReplicas() {
+  Replicas.ajuste = null;
+  if (Replicas.error || !Replicas.consulta || Replicas.consulta.tope) return;
   const e = Replicas.principal, evs = Replicas.eventos;
   const fm = estadisticaFM(evs.map((r) => r.mag));
   const mc = fm ? Math.max(fm.mc, Replicas.consulta.mMin || 0) : null;
@@ -209,9 +210,9 @@ function calcularReplicas() {
 function dibujarReplicasMapa() {
   capaReplicas.clearLayers();
   const e = Replicas.principal;
-  if (!e) return;
+  if (!e || Replicas.error) return;
   L.circle([e.lat, e.lon], { radius: Replicas.consulta ? Replicas.consulta.radio * 1000 : 0, color: '#6b3fa0', weight: 1.5, dashArray: '5 5', fill: false, interactive: false }).addTo(capaReplicas);
-  for (const r of Replicas.eventos) {
+  for (const r of visibles(Replicas.eventos)) {
     L.circleMarker([r.lat, r.lon], { radius: radioMagnitud(r.mag) * 0.8, color: '#4b2a73', weight: 0.6, fillColor: '#a07cd0', fillOpacity: 0.65 })
       .bindPopup(() => popupSismo(r, 'Réplica')).addTo(capaReplicas);
   }
@@ -224,6 +225,7 @@ function dibujarReplicasMapa() {
 function textoReplicas() {
   const e = Replicas.principal, aj = Replicas.ajuste, q = Replicas.consulta, evs = Replicas.eventos;
   if (!e) return '<p>Toca un sismo de M 4.5 o más en el mapa y pulsa «Analizar réplicas», o elige uno de la lista.</p>';
+  if (Replicas.error) return '<p class="status error">No se pudo consultar el USGS. Se desconoce el número de réplicas. Vuelve a intentarlo.</p>';
   if (!q) return '';
   const fila = (k, v) => `<tr><td>${k}</td><td>${v}</td></tr>`;
   const gk = ventanaGK(e.mag);
@@ -231,6 +233,7 @@ function textoReplicas() {
   h += fila('Sismo principal', `M ${fmt(e.mag)} · ${fechaLocal(e.tiempo)} · ${fmt(e.prof, 0)} km`);
   h += fila('Ventana', `${q.radio} km y ${q.dias} días (Gardner y Knopoff sugiere ${Math.round(gk.radioKm)} km y ${Math.round(gk.dias)} días)`);
   h += fila('Réplicas en el catálogo', `${evs.length}${q.tope ? ' (llegué al tope de 20 000; acorta la ventana)' : ''}`);
+  if (q.tope) return h + '</table><p class="status error">Catálogo parcial. Sin ajuste ni estadísticas de la secuencia.</p>';
   if (evs.length) {
     const mayor = evs.reduce((a, r) => (r.mag > a.mag ? r : a));
     if (mayor.mag >= e.mag) {
@@ -246,21 +249,13 @@ function textoReplicas() {
     if (aj.enBorde) h += fila('Omori modificada', `sin ajuste fiable: p o c quedaron en el límite de búsqueda (p = ${aj.p.toFixed(2)}, c = ${aj.c.toPrecision(2)} días). La secuencia no sigue bien la ley de Omori con estos datos.`);
     else h += fila('Omori modificada', `p = ${pm(aj.p, 2, aj.errP)} · c = ${pm(aj.c, aj.c < 0.1 ? 3 : 2, aj.errC)} días · K = ${pm(aj.K, 1, aj.errK)} réplicas/día`);
     if (aj.b) h += fila('Valor b', `${aj.b.toFixed(2)} ± ${aj.errB.toFixed(2)} (Aki-Utsu; error de Shi y Bolt)`);
-    const tAhora = (Date.now() - e.tiempo) / DIA;
-    const fiable = !aj.enBorde && aj.n >= 30 && aj.p >= 0.5 && aj.b >= 0.5 && aj.b <= 1.8;
-    if (fiable && tAhora <= 365 && q.fin >= Date.now() - DIA) {
-      const t1 = tAhora, t2 = tAhora + 7;
-      const prob = (m) => 1 - Math.exp(-esperadoRJ(aj, aj.b, aj.mc, m, t1, t2));
-      const mags = [...new Set([Math.max(aj.mc, 4), 5, 6].map((m) => Math.round(m * 10) / 10))].filter((m) => m >= aj.mc);
-      h += fila('Próximos 7 días', mags.map((m) => `M ≥ ${m.toFixed(1)}: ${(100 * prob(m)).toFixed(prob(m) < 0.01 ? 1 : 0)} %`).join(' · ') +
-        '<br><span class="hint">Cálculo genérico de Reasenberg y Jones con este ajuste. No es un pronóstico oficial: para eso, el IG-EPN.</span>');
-    }
   } else if (aj) {
     h += fila('Omori modificada', 'hacen falta al menos 10 réplicas sobre la completitud para ajustar');
   }
   h += '</table>';
-  let notas = 'El catálogo del USGS en Ecuador suele estar completo solo desde M 4 aprox.; el IG-EPN registra muchas más réplicas pequeñas.';
-  if (aj && aj.K && aj.c > 1) notas += ' Una c grande suele reflejar réplicas que faltan en las primeras horas, no física.';
+  let notas = 'Selección por distancia y tiempo. Puede incluir sismos independientes y omitir eventos pequeños. ';
+  notas += 'Mc es una estimación. El ajuste de Omori usa los datos de esta secuencia y es exploratorio.';
+  if (aj && aj.K && aj.c > 1) notas += ' Un valor alto de c puede indicar falta de observaciones tempranas.';
   return h + `<p class="hint">${notas}</p>`;
 }
 
@@ -272,6 +267,9 @@ const fmtPot = (v) => {
 
 function graficoTasaReplicas(lienzo) {
   const { ctx, w, h } = prepararLienzo(lienzo);
+  if (Replicas.error || Replicas.cargando || Replicas.consulta?.tope) {
+    return mensajeVacio(ctx, w, h, Replicas.cargando ? 'Consultando…' : 'Sin ajuste disponible');
+  }
   const aj = Replicas.ajuste;
   if (!aj || !aj.tiempos || aj.tiempos.length < 3) return mensajeVacio(ctx, w, h, 'Sin réplicas suficientes');
   const t = aj.tiempos, T = (Replicas.consulta.fin - Replicas.principal.tiempo) / DIA;
@@ -284,6 +282,7 @@ function graficoTasaReplicas(lienzo) {
     const n = t.filter((v) => v >= a && v < b).length;
     if (n) bins.push({ tm: Math.sqrt(a * b), r: n / (b - a), n, a, b });
   }
+  if (!bins.length) return mensajeVacio(ctx, w, h, 'Sin datos en estos intervalos');
   const rs = bins.map((q) => q.r);
   let y0 = Math.floor(Math.log10(Math.min(...rs))) - 0.2, y1 = Math.ceil(Math.log10(Math.max(...rs)) + 0.2);
   if (aj.K) {
@@ -320,6 +319,9 @@ function graficoTasaReplicas(lienzo) {
 
 function graficoAcumReplicas(lienzo) {
   const { ctx, w, h } = prepararLienzo(lienzo);
+  if (Replicas.error || Replicas.cargando || Replicas.consulta?.tope) {
+    return mensajeVacio(ctx, w, h, Replicas.cargando ? 'Consultando…' : 'Sin ajuste disponible');
+  }
   const aj = Replicas.ajuste;
   if (!aj || !aj.tiempos || aj.tiempos.length < 2) return mensajeVacio(ctx, w, h, 'Sin réplicas suficientes');
   const t = aj.tiempos.slice().sort((a, b) => a - b), T = (Replicas.consulta.fin - Replicas.principal.tiempo) / DIA;
@@ -356,9 +358,23 @@ Ganchos.pestañas.replicas = () => {
 activarDetalle($('g-rep-tasa'), () => Replicas.puntos.tasa);
 activarDetalle($('g-rep-acum'), () => Replicas.puntos.acum);
 
-Ganchos.conjuntos.replicas = () => Replicas.eventos;
-Ganchos.exportables.push(() => (mapa.hasLayer(capaReplicas) ? Replicas.eventos : []));
-Ganchos.estadoURL.push({ escribir(p) { if (Replicas.principal && Replicas.principal.id && Replicas.principal.fuente === 'USGS') p.set('rp', Replicas.principal.id); } });
+Ganchos.conjuntos.replicas = () => mapa.hasLayer(capaReplicas) ? visibles(Replicas.eventos) : [];
+Ganchos.trasCambio.push(() => {
+  if (mapa.hasLayer(capaReplicas) && !Replicas.cargando) dibujarReplicasMapa();
+});
+Ganchos.contexto.push(ctx => {
+  if (mapa.hasLayer(capaReplicas) && Replicas.consulta) {
+    ctx.replicas = { ...Replicas.consulta, principal: Replicas.principal.id };
+  }
+});
+Ganchos.avisosFM.replicas = () => {
+  if (Replicas.cargando) return 'Consultando réplicas…';
+  if (Replicas.error) return 'Falló la consulta de réplicas.';
+  if (Replicas.consulta?.tope) return 'Catálogo parcial. Acorta la ventana para estimar Mc y b.';
+  return '';
+};
+Ganchos.exportables.push(Ganchos.conjuntos.replicas);
+Ganchos.estadoURL.push({ escribir(p) { if (mapa.hasLayer(capaReplicas) && Replicas.principal?.id && Replicas.principal.fuente === 'USGS') p.set('rp', Replicas.principal.id); } });
 
 (function leerURLReplicas() {
   const id = PARAMS.get('rp');

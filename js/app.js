@@ -11,6 +11,7 @@ const Estado = {
   recientes: [],          // sismos recientes cargados
   hasta: Infinity,        // línea de tiempo: se muestran los sismos hasta esta fecha (ms)
   indice: crearIndiceFallas(),
+  parcial: false, copia: null, gpsPrivado: false,
   filtros: null
 };
 
@@ -22,9 +23,11 @@ const Ganchos = {
   popupFalla: [],         // fn(entradaIndice) -> html extra en el popup de una falla
   estadoURL: [],          // { escribir(params) } para el enlace
   conjuntos: {},          // nombre -> fn() -> eventos, para los gráficos
+  avisosFM: {},           // nombre -> fn() que explica por qué se omite el ajuste
+  contexto: [],            // fn(contexto) añade el alcance de una capa visible
   exportables: [],        // fn() -> eventos extra para exportar
   pestañas: {},           // nombre -> fn() que dibuja esa pestaña de la hoja
-  respaldo: null          // { guardar(eventos, filtros), recuperar() }
+  respaldo: null          // { guardar(eventos, filtros, conteo), recuperar() }
 };
 
 function correr(lista, ...args) {
@@ -96,6 +99,10 @@ function enlazarCasilla(idCasilla, capa, alActivar) {
 }
 mapa.on('overlayadd overlayremove', (ev) => {
   const id = casillasCapa.get(ev.layer);
+  if (ev.layer === capaSismos || (typeof capaReplicas !== 'undefined' && ev.layer === capaReplicas)) {
+    avisarCambio();
+    actualizarURL();
+  }
   if (!id) return;
   const casilla = $(id);
   const activa = ev.type === 'overlayadd';
@@ -106,9 +113,15 @@ mapa.on('overlayadd overlayremove', (ev) => {
 });
 
 // ---------- Estado del panel ----------
+function informar(id, texto, error = false) {
+  const nodo = $(id);
+  nodo.textContent = texto;
+  nodo.hidden = !texto;
+  nodo.classList.toggle('error', error);
+}
+
 function estado(texto, error = false) {
-  $('status').textContent = texto;
-  $('status').classList.toggle('error', error);
+  informar('aviso', texto, error);
 }
 
 // ---------- Sismos recientes ----------
@@ -127,6 +140,7 @@ function popupSismo(e, titulo) {
   for (const fn of Ganchos.popupSismo) {
     try { html += fn(e) || ''; } catch (err) { console.error(err); }
   }
+  if (e.ambiguo) html += '<p>Asociación ambigua entre fuentes. Se mantiene separado.</p>';
   if (e.url) html += `<a href="${escaparHTML(e.url)}" target="_blank" rel="noopener">Ver en ${escaparHTML(e.fuente.split(' ')[0])}</a>`;
   for (const o of e.otras || []) {
     html += ` · <a href="${escaparHTML(o.url)}" target="_blank" rel="noopener">${escaparHTML(o.fuente)} (M ${fmt(o.mag)}, ${fmt(o.prof, 0)} km)</a>`;
@@ -215,6 +229,7 @@ async function cargarFallasGEM() {
     capaDeFallas(datos, { color: '#7a1f00', weight: 1.6, opacity: 0.85 }, 'GEM', 'Falla sin nombre (GEM)', capaGEM);
     correr(Ganchos.trasFallas);
   } catch (err) {
+    avisoCampo('Fallas GEM no disponibles');
     console.error(err);
   }
 }
@@ -224,13 +239,14 @@ const ESTILO_PROPIA = { color: '#e6007e', weight: 3.5, opacity: 0.95 };
 async function cargarTrazaPropia() {
   try {
     const resp = await fetch('data/falla_porotoyacu.geojson');
-    if (!resp.ok) return;
+    if (!resp.ok) throw new Error('Traza no disponible');
     const datos = await resp.json();
     if (datos.features && datos.features.length) {
       capaDeFallas(datos, ESTILO_PROPIA, 'propia', 'Falla Porotoyacu', capaPropia);
       correr(Ganchos.trasFallas);
     }
   } catch (err) {
+    avisoCampo('Traza propia no disponible');
     console.error(err);
   }
 }
@@ -265,85 +281,124 @@ function zonaActual() {
 
 function leerFiltros() {
   const periodo = $('period').value;
+  const tz = periodo === 'custom' ? $('tz').value : null;
   let inicio, fin;
   if (periodo === 'custom') {
-    inicio = new Date(($('date-from').value || '2000-01-01') + 'T00:00:00Z');
-    fin = new Date(($('date-to').value || new Date().toISOString().slice(0, 10)) + 'T23:59:59Z');
+    const sufijo = tz === 'utc' ? 'Z' : '-05:00';
+    inicio = new Date($('date-from').value + 'T00:00:00' + sufijo);
+    fin = new Date($('date-to').value + 'T23:59:59.999' + sufijo);
   } else {
     fin = new Date();
     inicio = new Date(fin.getTime() - Number(periodo) * 86400000);
   }
-  return {
-    inicio, fin, zona: zonaActual(),
-    magMin: Number($('mag-min').value),
-    profMin: Number($('depth-min').value),
-    profMax: Number($('depth-max').value)
+  // En una ventana móvil se compara la duración y se conserva el intervalo
+  // absoluto original para que la copia nunca aparezca como una consulta nueva.
+  const zona = zonaActual();
+  const magMin = Number($('mag-min').value);
+  const profMin = Number($('depth-min').value), profMax = Number($('depth-max').value);
+  const fuentes = ['usgs', 'emsc'].filter((id) => $('src-' + id).checked);
+  const criterios = {
+    periodo, tz, fechas: tz ? [$('date-from').value, $('date-to').value] : null,
+    region: $('region').value, zona, magMin, profMin, profMax, fuentes, unir: $('dedupe').checked
   };
+  return { inicio, fin, zona, magMin, profMin, profMax, criterios };
+}
+
+function coincidenFiltros(a, b) {
+  return JSON.stringify(a.criterios) === JSON.stringify(b.criterios);
+}
+
+function presentarRecientes(eventos, filtros, mensaje, error = false) {
+  Estado.recientes = eventos;
+  if (!filtros) { Estado.parcial = false; Estado.copia = null; }
+  Estado.filtros = filtros;
+  dibujarSismos();
+  avisarCambio();
+  informar('status', mensaje, error);
+}
+
+function invalidarRecientes() {
+  if (Estado.filtros && !coincidenFiltros(Estado.filtros, leerFiltros())) {
+    presentarRecientes([], null, 'Filtros modificados. Pulsa Actualizar para consultar los sismos recientes.');
+  }
 }
 
 async function cargarSismos() {
+  if ($('reload').disabled) return;
   const f = leerFiltros();
-  if (f.inicio >= f.fin) { estado('La fecha inicial debe ser anterior a la final.', true); return; }
-  const tareas = [];
-  if ($('src-usgs').checked) tareas.push(['USGS', cargarUSGS(f)]);
-  if ($('src-emsc').checked) tareas.push(['EMSC', cargarEMSC(f)]);
+  informar('aviso', '');
+  if (!$('depth-min').value || !$('depth-max').value || f.profMin < -5 || f.profMax > 700 ||
+      f.profMax < 0 || f.profMin > f.profMax) {
+    presentarRecientes([], null, 'Revisa el rango de profundidad (−5 a 700 km) y el orden de sus límites.', true);
+    return;
+  }
+  if (!(f.inicio < f.fin)) {
+    presentarRecientes([], null, 'La fecha inicial debe ser anterior a la final.', true);
+    return;
+  }
+  const tareas = f.criterios.fuentes.map((id) => [id.toUpperCase(), id === 'usgs' ? cargarUSGS(f) : cargarEMSC(f)]);
   if (!tareas.length) {
-    Estado.recientes = [];
-    dibujarSismos();
-    avisarCambio();
-    estado('Elige al menos una fuente.', true);
+    presentarRecientes([], null, 'Elige al menos una fuente.', true);
     return;
   }
   $('reload').disabled = true;
-  estado('Cargando sismos…');
+  presentarRecientes([], null, 'Cargando sismos…');
   const resultados = await Promise.allSettled(tareas.map((t) => t[1]));
   $('reload').disabled = false;
+  if (!coincidenFiltros(f, leerFiltros())) {
+    presentarRecientes([], null, 'Los filtros cambiaron durante la carga. Pulsa Actualizar.');
+    return;
+  }
+  actualizarURL();
   let eventos = [];
-  const fallos = [];
-  const conteo = [];
+  const fallos = [], conteo = [], topes = [];
   resultados.forEach((r, i) => {
     const nombre = tareas[i][0];
     if (r.status === 'fulfilled') {
       eventos = eventos.concat(r.value);
-      conteo.push(`${nombre}: ${r.value.length}`);
+      conteo.push(nombre + ': ' + r.value.length);
+      if (r.value.length >= TOPE_CATALOGO) topes.push(nombre);
     } else {
-      console.error(nombre, r.reason);
-      fallos.push(nombre);
+      fallos.push(nombre + (r.reason?.name === 'AbortError' ? ' (tiempo agotado)' : ''));
     }
   });
 
-  let msg;
-  if (fallos.length === tareas.length && Ganchos.respaldo) {
-    const guardado = Ganchos.respaldo.recuperar();
-    if (guardado) {
-      Estado.recientes = guardado.eventos;
-      Estado.filtros = f;
-      dibujarSismos();
-      avisarCambio();
-      estado(`Sin conexión: muestro ${plural(guardado.eventos.length, 'sismo guardado', 'sismos guardados')} (${fechaLocal(guardado.guardado)})`, true);
+  if (fallos.length === tareas.length) {
+    const copia = Ganchos.respaldo?.recuperar();
+    const fallo = 'Sin respuesta de ' + fallos.join(', ') + '. ';
+    if (!copia || !coincidenFiltros(copia.filtros, f)) {
+      const motivo = copia ? 'La copia local tiene otros filtros.' : 'Sin copia compatible.';
+      presentarRecientes([], null, fallo + motivo + ' Se desconoce el total.', true);
       return;
     }
+    const { inicio, fin } = copia.filtros;
+    const periodo = fechaLocal(+inicio) + ' a ' + fechaLocal(+fin);
+    Estado.copia = copia.guardado;
+    presentarRecientes(copia.eventos, copia.filtros, fallo + 'Copia local del ' + fechaLocal(copia.guardado) +
+      ' · Intervalo original de ' + periodo + ' (Ecuador continental). ' +
+      plural(copia.eventos.length, 'sismo', 'sismos') + ' (' + copia.conteo.join(', ') + ').', true);
+    return;
   }
 
-  // Filtro de profundidad y magnitud también en el navegador (por si una fuente lo ignora)
-  eventos = eventos.filter((e) => Number.isFinite(e.lat) && Number.isFinite(e.lon) &&
-    (!Number.isFinite(e.prof) || (e.prof >= f.profMin && e.prof <= f.profMax)) &&
-    (!Number.isFinite(e.mag) || e.mag >= f.magMin));
+  const recibidos = eventos.length;
+  eventos = eventos.filter(e => cumpleConsulta(e, f));
+  const descartados = recibidos - eventos.length;
   const antesDeUnir = eventos.length;
-  if ($('dedupe').checked && tareas.length > 1) eventos = unirRepetidos(eventos);
+  if (f.criterios.unir && tareas.length > 1) eventos = unirRepetidos(eventos);
   const unidos = antesDeUnir - eventos.length;
 
-  if (fallos.length < tareas.length) {
-    Estado.recientes = eventos;
-    Estado.filtros = f;
-    if (Ganchos.respaldo) Ganchos.respaldo.guardar(eventos);
-  }
-  dibujarSismos();
-  avisarCambio();
-  actualizarURL();
-  msg = `${plural(eventos.length, 'sismo reciente', 'sismos recientes')} (${conteo.join(', ') || 'ninguna fuente respondió'}${unidos ? `; ${plural(unidos, 'repetido unido', 'repetidos unidos')}` : ''}).`;
-  if (fallos.length) msg += ` No se pudo leer: ${fallos.join(', ')}.`;
-  estado(msg, fallos.length === tareas.length);
+  if (unidos) conteo.push(plural(unidos, 'repetido unido', 'repetidos unidos'));
+  const ambiguos = eventos.filter(e => e.ambiguo).length;
+  if (ambiguos) conteo.push(ambiguos + ' con asociación ambigua, conservados por separado');
+  if (descartados) conteo.push(plural(descartados, 'registro descartado', 'registros descartados') + ' por datos o filtros');
+  const parcial = fallos.length > 0 || topes.length > 0 || descartados > 0;
+  Estado.parcial = parcial;
+  const cantidad = plural(eventos.length, 'sismo reciente', 'sismos recientes');
+  let msg = (parcial ? 'Resultado parcial. ' : '') + cantidad + ' (' + conteo.join(', ') + ').';
+  if (fallos.length) msg += ' Falló ' + fallos.join(', ') + '.';
+  if (topes.length) msg += ' Tope de 20 000 en ' + topes.join(', ') + '. Reduce la consulta.';
+  const aviso = parcial ? '' : Ganchos.respaldo?.guardar(eventos, f, conteo);
+  presentarRecientes(eventos, f, aviso ? msg + ' ' + aviso : msg, parcial || !!aviso);
 }
 
 // ---------- Enlace con filtros ----------
@@ -353,12 +408,19 @@ function actualizarURL() {
   urlPendiente = setTimeout(escribirURL, 150);
 }
 
+function centroURL() {
+  const c = mapa.getCenter();
+  return [c.lat.toFixed(4), c.lng.toFixed(4), mapa.getZoom()].join(',');
+}
+
 function escribirURL() {
   const p = new URLSearchParams();
-  const c = mapa.getCenter();
-  p.set('v', `${c.lat.toFixed(4)},${c.lng.toFixed(4)},${mapa.getZoom()}`);
+  if (!Estado.gpsPrivado) p.set('v', centroURL());
+  else $('vista-centro').textContent = '(' + centroURL().split(',').slice(0, 2).join(', ') + ')';
   p.set('b', baseActual);
   p.set('p', $('period').value);
+  if (!mapa.hasLayer(capaSismos)) p.set('rec', '0');
+  if ($('period').value === 'custom') p.set('tz', $('tz').value);
   if ($('period').value === 'custom') p.set('d', `${$('date-from').value},${$('date-to').value}`);
   p.set('m', $('mag-min').value);
   p.set('z', `${$('depth-min').value},${$('depth-max').value}`);
@@ -375,6 +437,8 @@ function escribirURL() {
 function leerURLNucleo() {
   const per = PARAMS.get('p');
   if (per && [...$('period').options].some((o) => o.value === per)) $('period').value = per;
+  if (PARAMS.get('rec') === '0') mapa.removeLayer(capaSismos);
+  if (per === 'custom') $('tz').value = PARAMS.get('tz') === 'ec' ? 'ec' : 'utc';
   const d = (PARAMS.get('d') || '').split(',');
   if (d.length === 2 && /^\d{4}-\d{2}-\d{2}$/.test(d[0]) && /^\d{4}-\d{2}-\d{2}$/.test(d[1])) {
     $('date-from').value = d[0];
@@ -396,21 +460,60 @@ function leerURLNucleo() {
 
 async function copiarEnlace() {
   escribirURL();
+  const enlace = new URL(location.href);
+  const incluir = Estado.gpsPrivado && $('compartir-centro').checked;
+  $('compartir-centro').checked = false;
+  if (incluir) enlace.hash += '&v=' + centroURL();
+  const privado = Estado.gpsPrivado && !incluir;
+  const mensaje = privado ? 'Enlace sin centro GPS. La zona «vista» dependerá de la pantalla de destino.' :
+    'Enlace con el centro del mapa y los filtros.';
   try {
-    await navigator.clipboard.writeText(location.href);
-    estado('Enlace copiado. Quien lo abra verá estos mismos filtros y esta vista.');
-  } catch (err) {
-    window.prompt('Copia este enlace:', location.href);
+    await navigator.clipboard.writeText(enlace.href);
+    estado(mensaje + ' Copiado.');
+  } catch {
+    window.prompt(mensaje, enlace.href);
   }
 }
 
 // ---------- Exportar ----------
-function eventosExportar() {
-  const lista = [...visibles(Estado.recientes)];
-  for (const fn of Ganchos.exportables) {
-    try { lista.push(...fn()); } catch (err) { console.error(err); }
+// Los IDs de ISC-GEM servido por ComCat y de las réplicas proceden de USGS.
+// EMSC conserva su propio espacio de IDs. Sin ID no se infiere identidad.
+function combinarCapas(...listas) {
+  const vistos = new Map(), salida = [];
+  for (const lista of listas) for (const e of lista) {
+    const clave = (e.fuente === 'EMSC' ? 'emsc:' : 'usgs:') + e.id;
+    if (e.id && vistos.has(clave)) {
+      const i = vistos.get(clave);
+      const anterior = salida[i];
+      salida[i] = { ...anterior, coincidencias: [...(anterior.coincidencias || []), e.fuente] };
+    } else {
+      if (e.id) vistos.set(clave, salida.length);
+      salida.push(e);
+    }
   }
-  return lista.sort((a, b) => a.tiempo - b.tiempo);
+  return salida.sort(ordenarEventos);
+}
+
+function eventosExportar() {
+  return combinarCapas(Ganchos.conjuntos.recientes(), ...Ganchos.exportables.map(fn => fn()));
+}
+
+function contextoExportacion() {
+  const f = Estado.filtros;
+  const contexto = {
+    hasta: Number.isFinite(Estado.hasta) ? new Date(Estado.hasta).toISOString() : null,
+    recientes: mapa.hasLayer(capaSismos) && f ? {
+      inicio: f.inicio, fin: f.fin, ...f.criterios, parcial: Estado.parcial,
+      copia: Estado.copia ? new Date(Estado.copia).toISOString() : null
+    } : null
+  };
+  for (const fn of Ganchos.contexto) fn(contexto);
+  return contexto;
+}
+
+function asociaciones(e) {
+  return (e.otras || []).map(({ fuente, id, url, distanciaKm, diferenciaMs }) =>
+    ({ fuente, id, url, distanciaKm, diferenciaMs }));
 }
 
 function celdaCSV(v) {
@@ -422,9 +525,12 @@ function celdaCSV(v) {
 function exportarCSV() {
   const ev = eventosExportar();
   if (!ev.length) { estado('No hay sismos para exportar.', true); return; }
-  const cab = ['fuente', 'id', 'fecha_utc', 'lat', 'lon', 'prof_km', 'mag', 'tipo_mag', 'lugar', 'url'];
+  const cab = ['fuente', 'id', 'fecha_utc', 'lat', 'lon', 'prof_km', 'mag', 'tipo_mag', 'lugar', 'url',
+    'asociaciones', 'ambiguo', 'candidatos', 'coincidencias', 'consulta'];
+  const consulta = JSON.stringify(contextoExportacion());
   const filas = ev.map((e) => [
-    e.fuente, e.id, new Date(e.tiempo).toISOString(), e.lat, e.lon, e.prof, e.mag, e.tipoMag, e.lugar, e.url
+    e.fuente, e.id, new Date(e.tiempo).toISOString(), e.lat, e.lon, e.prof, e.mag, e.tipoMag, e.lugar, e.url,
+    JSON.stringify(asociaciones(e)), !!e.ambiguo, e.candidatos || 0, JSON.stringify(e.coincidencias || []), consulta
   ].map(celdaCSV).join(','));
   // BOM para que las tildes se vean bien al abrirlo en Excel
   descargar(`sismos_${new Date().toISOString().slice(0, 10)}.csv`, '\uFEFF' + [cab.join(','), ...filas].join('\r\n'), 'text/csv;charset=utf-8');
@@ -434,12 +540,15 @@ function exportarCSV() {
 function exportarGeoJSON() {
   const ev = eventosExportar();
   if (!ev.length) { estado('No hay sismos para exportar.', true); return; }
+  const consulta = contextoExportacion();
   const fc = {
     type: 'FeatureCollection',
     features: ev.map((e) => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [e.lon, e.lat] },
       properties: {
+        asociaciones: asociaciones(e), ambiguo: !!e.ambiguo, candidatos: e.candidatos || 0,
+        coincidencias: e.coincidencias || [], consulta,
         fuente: e.fuente, id: e.id, fecha_utc: new Date(e.tiempo).toISOString(),
         prof_km: Number.isFinite(e.prof) ? e.prof : null, mag: Number.isFinite(e.mag) ? e.mag : null,
         tipo_mag: e.tipoMag || null, lugar: e.lugar || null, url: e.url || null
@@ -479,7 +588,9 @@ function redibujarHoja() {
   if (fn) fn();
 }
 
-Ganchos.conjuntos.recientes = () => visibles(Estado.recientes);
+Ganchos.conjuntos.recientes = () => mapa.hasLayer(capaSismos) ? visibles(Estado.recientes) : [];
+Ganchos.avisosFM.recientes = () => mapa.hasLayer(capaSismos) && Estado.parcial
+  ? 'Catálogo reciente parcial. Se omite el ajuste de frecuencia y magnitud.' : '';
 
 function resumenTiposMag(eventos) {
   const c = new Map();
@@ -495,6 +606,13 @@ function dibujarGraficos() {
   const eventos = fn();
   Hoja.puntos.magt = graficoMagTiempo($('g-magt'), eventos);
   Hoja.puntos.acum = graficoAcumulado($('g-acum'), eventos);
+  const aviso = Ganchos.avisosFM[$('graf-conjunto').value]?.();
+  if (aviso) {
+    const { ctx, w, h } = prepararLienzo($('g-fm'));
+    Hoja.puntos.fm = mensajeVacio(ctx, w, h, 'Sin ajuste disponible');
+    $('texto-b').textContent = aviso;
+    return;
+  }
   const fm = graficoFM($('g-fm'), eventos);
   Hoja.puntos.fm = fm.puntos;
   const est = fm.est;
@@ -525,7 +643,10 @@ window.addEventListener('resize', () => {
 
 // ---------- Eventos de la interfaz ----------
 $('mag-min').addEventListener('input', (ev) => { $('mag-val').textContent = Number(ev.target.value).toFixed(1); });
-$('period').addEventListener('change', (ev) => { $('custom-dates').hidden = ev.target.value !== 'custom'; });
+function mostrarFechas() {
+  $('zona-fechas').hidden = $('custom-dates').hidden = $('period').value !== 'custom';
+}
+$('period').addEventListener('change', mostrarFechas);
 $('reload').addEventListener('click', cargarSismos);
 $('region').addEventListener('change', (ev) => {
   const z = REGIONES[ev.target.value];
@@ -546,15 +667,24 @@ for (const b of document.querySelectorAll('#hoja .tab')) b.addEventListener('cli
 $('btn-csv').addEventListener('click', exportarCSV);
 $('btn-geojson').addEventListener('click', exportarGeoJSON);
 $('btn-enlace').addEventListener('click', copiarEnlace);
-mapa.on('moveend', actualizarURL);
+for (const id of ['period', 'tz', 'region', 'date-from', 'date-to', 'mag-min', 'depth-min', 'depth-max',
+  'src-usgs', 'src-emsc', 'dedupe']) {
+  $(id).addEventListener('input', invalidarRecientes);
+  $(id).addEventListener('change', invalidarRecientes);
+}
+mapa.on('moveend', () => {
+  if ($('region').value === 'vista') invalidarRecientes();
+  if (Estado.gpsPrivado) $('compartir-centro').checked = false;
+  actualizarURL();
+});
 
 // ---------- Inicio ----------
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
 $('date-to').value = hoy;
-$('date-from').value = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+$('date-from').value = new Date(Date.now() - 5 * 3600000 - 29 * 86400000).toISOString().slice(0, 10);
 leerURLNucleo();
 $('mag-val').textContent = Number($('mag-min').value).toFixed(1);
-$('custom-dates').hidden = $('period').value !== 'custom';
+mostrarFechas();
 
 // En el celular el panel empieza cerrado para ver el mapa
 if (enMovil()) {
@@ -565,6 +695,9 @@ if (enMovil()) {
 
 // Los demás módulos se registran antes de que termine de cargar la página
 document.addEventListener('DOMContentLoaded', () => {
+  for (const [nombre, capa] of Object.values(BASES)) {
+    capa.on('tileerror', () => avisoCampo('Cobertura incompleta de ' + nombre));
+  }
   cargarFallasGEM();
   cargarTrazaPropia();
   cargarSismos();

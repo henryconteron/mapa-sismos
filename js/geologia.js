@@ -17,6 +17,8 @@ const capaSombra = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/serv
   pane: 'sombra', opacity: 0.55, maxZoom: 19, maxNativeZoom: 16,
   attribution: 'Relieve sombreado: Esri, Vantor, Airbus DS, USGS, NGA, NASA, CGIAR y otros'
 });
+capaGeo.on('tileerror', () => avisoCampo('Cobertura incompleta de Macrostrat'));
+capaSombra.on('tileerror', () => avisoCampo('Cobertura incompleta del relieve sombreado'));
 controlCapas.addOverlay(capaGeo, 'Mapa geológico (Macrostrat)');
 controlCapas.addOverlay(capaSombra, 'Relieve sombreado (Esri)');
 enlazarCasilla('lyr-geo', capaGeo);

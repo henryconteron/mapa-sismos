@@ -76,27 +76,46 @@ function dibujarMecanismos() {
 }
 
 async function cargarMecanismos() {
-  if (Mecanismos.cargando) return;
+  const solicitud = Symbol();
+  Mecanismos.solicitud = solicitud;
   const anio = Math.min(new Date().getUTCFullYear(), Math.max(1976, Math.round(Number($('fm-desde').value) || 1976)));
   const magMin = Math.max(3, Number($('fm-mag').value) || 5);
   Mecanismos.cargando = true;
-  estado('Buscando mecanismos focales en el USGS…');
+  Mecanismos.usgs = [];
+  Mecanismos.cargados = false;
+  dibujarMecanismos();
+  informar('estado-fm', 'Buscando mecanismos focales en el USGS…');
   try {
-    const lista = await cargarMecanismosUSGS(zonaActual(), { desde: `${anio}-01-01`, magMin, max: MAX_MECANISMOS },
-      (hechos, total) => estado(`Leyendo mecanismos focales: ${hechos} de ${total}…`));
+    const { lista, omitidos, tope } = await cargarMecanismosUSGS(zonaActual(), { desde: `${anio}-01-01`, magMin, max: MAX_MECANISMOS },
+      (hechos, total) => Mecanismos.solicitud === solicitud && informar('estado-fm', `Leyendo mecanismos focales: ${hechos} de ${total}…`));
+    if (Mecanismos.solicitud !== solicitud) return;
     Mecanismos.usgs = lista;
-    Mecanismos.cargados = true;
+    Mecanismos.cargados = !omitidos;
     dibujarMecanismos();
     let msg = `${lista.length} mecanismos focales del USGS (M ≥ ${magMin} desde ${anio}).`;
-    if (lista.length >= MAX_MECANISMOS - 5) msg += ` Se muestran los ${MAX_MECANISMOS} más recientes; sube la magnitud o el año para ver otros.`;
-    estado(msg);
+    if (tope) msg += ' Límite de ' + MAX_MECANISMOS + ' eventos. Reduce el intervalo.';
+    if (omitidos) msg += ' ' + plural(omitidos, 'detalle omitido', 'detalles omitidos') + '.';
+    const parcial = tope || omitidos > 0;
+    informar('estado-fm', (parcial ? 'Resultado parcial. ' : '') + msg, parcial);
   } catch (err) {
+    if (Mecanismos.solicitud !== solicitud) return;
     console.error(err);
-    estado('No pude leer los mecanismos focales del USGS. Revisa la conexión e inténtalo otra vez.', true);
+    informar('estado-fm', 'No pude leer los mecanismos focales del USGS. Revisa la conexión e inténtalo otra vez.', true);
   } finally {
-    Mecanismos.cargando = false;
+    if (Mecanismos.solicitud === solicitud) Mecanismos.cargando = false;
   }
 }
+
+function invalidarMecanismos() {
+  Object.assign(Mecanismos, { solicitud: null, usgs: [], cargados: false, cargando: false });
+  informar('estado-fm', mapa.hasLayer(capaFM) ? 'Zona modificada. Actualiza los mecanismos del USGS.' : '');
+  dibujarMecanismos();
+}
+$('region').addEventListener('change', invalidarMecanismos);
+mapa.on('moveend', () => { if ($('region').value === 'vista') invalidarMecanismos(); });
+$('reload').addEventListener('click', () => {
+  if (mapa.hasLayer(capaFM) && !Mecanismos.cargados) cargarMecanismos();
+});
 
 enlazarCasilla('lyr-fm', capaFM, () => { if (!Mecanismos.cargados) cargarMecanismos(); });
 for (const id of ['fm-desde', 'fm-mag']) {

@@ -10,7 +10,7 @@ html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Se
   background: rgba(255, 255, 255, 0.97); border-radius: 10px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25); padding: 12px 14px; font-size: 14px;
 }
-.panel[hidden] { display: none; }
+.panel [hidden], .panel[hidden] { display: none; }
 .panel h1 { font-size: 17px; margin: 0 0 4px; }
 .panel h3 { font-size: 12px; margin: 12px 0 4px; text-transform: uppercase; letter-spacing: .03em; color: #4a5560; }
 .panel details { border-top: 1px solid #e3e7eb; padding: 6px 0; }

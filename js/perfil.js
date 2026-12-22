@@ -10,11 +10,12 @@ function anchoPerfil() {
 }
 
 function eventosParaPerfil() {
-  const lista = [...visibles(Estado.recientes)];
-  const conHist = $('perfil-hist');
-  if (conHist && conHist.checked && Ganchos.conjuntos.historicos) lista.push(...Ganchos.conjuntos.historicos());
-  return lista;
+  return combinarCapas(Ganchos.conjuntos.recientes(),
+    $('perfil-hist').checked ? Ganchos.conjuntos.historicos() : []);
 }
+
+Ganchos.avisosFM.perfil = () => Ganchos.avisosFM.recientes() ||
+  ($('perfil-hist').checked && Ganchos.avisosFM.historicos());
 
 function marcaAB(letra, ll) {
   const m = L.marker(ll, {
@@ -205,7 +206,7 @@ Ganchos.popupSismo.push((e) => {
 
 Ganchos.popupFalla.push((entrada) => {
   const r = radioFallas();
-  const lista = sismosCercaDeFalla(entrada, visibles(Estado.recientes), r);
+  const lista = sismosCercaDeFalla(entrada, Ganchos.conjuntos.recientes(), r);
   if (!lista.length) return `<p class="nota">Ningún sismo reciente cargado tiene su epicentro a ≤ ${r} km de esta traza.</p>`;
   return `<p class="nota">${plural(lista.length, 'sismo reciente', 'sismos recientes')} con epicentro a ≤ ${r} km de esta traza (M máx ${fmt(magMax(lista))}). ${NOTA_CERCANIA}</p>`;
 });
@@ -227,7 +228,7 @@ let filasFallas = [];
 function dibujarTablaFallas() {
   const r = radioFallas();
   if (!Estado.indice.fallas.length) { $('fallas-tabla').innerHTML = '<p class="hint">Las trazas de falla aún no se cargan.</p>'; return; }
-  const conteo = conteoPorFalla(Estado.indice, visibles(Estado.recientes), r);
+  const conteo = conteoPorFalla(Estado.indice, Ganchos.conjuntos.recientes(), r);
   filasFallas = conteo.slice(0, 30);
   if (!filasFallas.length) {
     $('fallas-tabla').innerHTML = `<p class="hint">Ningún sismo reciente cargado cae a ≤ ${r} km de una traza.</p>`;
@@ -255,6 +256,7 @@ $('fallas-radio').addEventListener('change', () => { dibujarTablaFallas(); actua
 // ---------- Enlace ----------
 Ganchos.estadoURL.push({
   escribir(p) {
+    if (!$('perfil-hist').checked) p.set('ph', '0');
     if (Perfil.A && Perfil.B) {
       p.set('pf', [Perfil.A.lat, Perfil.A.lon, Perfil.B.lat, Perfil.B.lon].map((v) => v.toFixed(4)).join(',') + ',' + anchoPerfil());
     }
@@ -263,6 +265,7 @@ Ganchos.estadoURL.push({
 });
 
 (function leerURLPerfil() {
+  $('perfil-hist').checked = PARAMS.get('ph') !== '0';
   const v = (PARAMS.get('pf') || '').split(',').map(Number);
   if (v.length >= 4 && v.slice(0, 4).every(Number.isFinite)) {
     Perfil.A = { lat: v[0], lon: v[1] };

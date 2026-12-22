@@ -10,7 +10,7 @@ function cargarSlab() {
     Slab.cargando = fetch('data/slab2_ecuador.json')
       .then((r) => { if (!r.ok) throw new Error('sin datos'); return r.json(); })
       .then((d) => { Slab.datos = d; dibujarSlab(); if (typeof refrescarPerfil === 'function') refrescarPerfil(); return d; })
-      .catch((err) => { Slab.cargando = null; estado('No pude leer el modelo Slab2.', true); throw err; });
+      .catch((err) => { Slab.cargando = null; avisoCampo('Slab2 no disponible'); throw err; });
   }
   return Slab.cargando;
 }
@@ -74,12 +74,10 @@ enlazarCasilla('lyr-slab', capaSlab, () => { cargarSlab().catch(() => {}); });
 $('lyr-slab').addEventListener('change', () => { if (typeof refrescarPerfil === 'function') refrescarPerfil(); });
 
 Ganchos.estadoURL.push({ escribir(p) { if ($('lyr-slab').checked) p.set('sl', '1'); } });
-// La opción solo aparece si el archivo de datos está publicado junto al mapa
-(function revisarSlab() {
-  fetch('data/slab2_ecuador.json', { method: 'HEAD' }).then((r) => {
-    if (!r.ok) return;
-    $('fila-slab').hidden = false;
-    controlCapas.addOverlay(capaSlab, 'Placa subducida (Slab2)');
-    if (PARAMS.get('sl') === '1') { $('lyr-slab').checked = true; capaSlab.addTo(mapa); cargarSlab().catch(() => {}); }
-  }).catch(() => {});
-})();
+// El control debe funcionar con el GET precargado aunque no haya red.
+controlCapas.addOverlay(capaSlab, 'Placa subducida (Slab2)');
+if (PARAMS.get('sl') === '1') {
+  $('lyr-slab').checked = true;
+  capaSlab.addTo(mapa);
+}
+cargarSlab().catch(() => {});

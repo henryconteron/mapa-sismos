@@ -308,7 +308,7 @@ function graficoPerfil(lienzo, perfil, relieve) {
   // ---- Panel de profundidad ----
   const conProf = perfil.dentro.filter((p) => Number.isFinite(p.e.prof));
   const slab = perfil.slab && perfil.slab.length ? perfil.slab : null;
-  const profSlab = slab ? Math.max(...slab.map((q) => q.prof)) : 0;
+  const profSlab = slab ? Math.max(0, ...slab.map((q) => q.prof).filter(Number.isFinite)) : 0;
   const profMax = Math.min(700, Math.max(10, profSlab * 1.05, ...conProf.map((p) => p.e.prof)));
   const yMax = marcasBonitas(0, profMax * 1.05, 5).slice(-1)[0] || profMax;
   const { tx, ty, area } = ejes(ctx, w, h, 0, perfil.longitud, -5, Math.max(yMax, profMax), {

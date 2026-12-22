@@ -50,7 +50,7 @@ function contenidoLeyenda() {
   }
   if (typeof capaReplicas !== 'undefined' && activa(capaReplicas)) {
     partes.push('<ul>' + fila('<span style="color:#6b3fa0;font-size:16px;line-height:1">★</span>', 'Sismo principal') +
-      fila(circuloSVG(5, '#a07cd0', '#4b2a73'), `Réplicas (${Replicas.eventos.length})`) +
+      fila(circuloSVG(5, '#a07cd0', '#4b2a73'), `Réplicas (${visibles(Replicas.eventos).length})`) +
       fila(lineaSVG('#6b3fa0', 1.5, true), 'Radio de búsqueda') + '</ul>');
   }
   if (typeof capaVolc !== 'undefined' && activa(capaVolc)) {

@@ -2,38 +2,55 @@
 // Modo campo: funciona sin conexión (app instalable) y usa el GPS para ubicarte frente a fallas y sismos.
 
 // ---------- Respaldo de los últimos sismos ----------
-const CLAVE_RESPALDO = 'mapa-sismos:recientes:v1';
+// No se reutilizan las copias sin zona horaria y sin validación de los límites.
+const CLAVE_RESPALDO = 'mapa-sismos:recientes:v3';
 
 Ganchos.respaldo = {
-  guardar(eventos) {
+  guardar(eventos, filtros, conteo) {
+    if (eventos.length > 4000) return 'Supera 4000 eventos. No se actualizó la copia local.';
     try {
-      const ligeros = eventos.slice(0, 4000).map((e) => ({
-        fuente: e.fuente, id: e.id, tiempo: e.tiempo, lat: e.lat, lon: e.lon, prof: e.prof, mag: e.mag,
-        tipoMag: e.tipoMag, lugar: e.lugar, url: e.url, agencia: e.agencia,
-        otras: (e.otras || []).map((o) => ({ fuente: o.fuente, url: o.url, mag: o.mag, prof: o.prof }))
-      }));
-      localStorage.setItem(CLAVE_RESPALDO, JSON.stringify({ guardado: Date.now(), eventos: ligeros }));
-    } catch (err) {
-      console.warn('No se pudo guardar el respaldo', err);
+      const datos = { guardado: Date.now(), filtros, conteo, eventos };
+      localStorage.setItem(CLAVE_RESPALDO, JSON.stringify(datos));
+      return '';
+    } catch {
+      return 'No se pudo guardar la copia local.';
     }
   },
   recuperar() {
     try {
       const d = JSON.parse(localStorage.getItem(CLAVE_RESPALDO));
-      return d && Array.isArray(d.eventos) ? d : null;
-    } catch (err) {
+      if (!Number.isFinite(d?.guardado) || !Array.isArray(d.eventos) || !d.filtros?.criterios ||
+          !Array.isArray(d.conteo) || !d.eventos.every((e) => Number.isFinite(e?.lat) &&
+            Number.isFinite(e.lon) && Number.isFinite(e.tiempo))) return null;
+      const inicio = new Date(d.filtros.inicio), fin = new Date(d.filtros.fin);
+      if (!(inicio < fin)) return null;
+      return { ...d, filtros: { ...d.filtros, inicio, fin } };
+    } catch {
       return null;
     }
   }
 };
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Sin modo sin conexión', err));
-  });
+const avisosCampo = new Set();
+function avisoCampo(texto) {
+  avisosCampo.add(texto);
+  informar('campo-estado', [...avisosCampo].join(' · '), true);
 }
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', ({ data }) => {
+    if (data?.copiaMapa) avisoCampo('Modo campo · ' + data.copiaMapa);
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then((registro) => {
+      const instalando = registro.installing;
+      instalando?.addEventListener('statechange', () => {
+        if (instalando.state === 'redundant') avisoCampo('No se completó la instalación para campo.');
+      });
+    }).catch(() => avisoCampo('Modo sin conexión no disponible.'));
+  });
+} else avisoCampo('Modo sin conexión no disponible.');
 
-window.addEventListener('offline', () => estado('Sin conexión: sigues viendo los datos guardados y las zonas del mapa que ya visitaste.', true));
+window.addEventListener('offline', () => estado('Sin conexión. Solo estarán disponibles los recursos guardados.', true));
 window.addEventListener('online', () => estado('Conexión recuperada. Toca Actualizar para traer sismos nuevos.'));
 
 // ---------- Mi ubicación ----------
@@ -54,8 +71,7 @@ function resumenUbicacion(lat, lon, precision) {
   html += primeras.length
     ? '<p><b>Trazas de falla más cercanas:</b><br>' + primeras.map((f) => `${escaparHTML(f.falla.nombre)}: ${f.dist.toFixed(1)} km`).join('<br>') + '</p>'
     : '<p>No hay trazas de falla cargadas a menos de 200 km.</p>';
-  const lista = [...visibles(Estado.recientes)];
-  if (typeof Historico !== 'undefined') lista.push(...visibles(Historico.eventos));
+  const lista = combinarCapas(Ganchos.conjuntos.recientes(), Ganchos.conjuntos.historicos());
   const cerca = lista.filter((e) => distanciaKm(lat, lon, e.lat, e.lon) <= RADIO_SISMOS_KM);
   if (cerca.length) {
     const mayor = cerca.reduce((a, b) => ((b.mag ?? -9) > (a.mag ?? -9) ? b : a));
@@ -73,6 +89,10 @@ function miUbicacion() {
   estado('Buscando tu ubicación…');
   navigator.geolocation.getCurrentPosition((pos) => {
     const { latitude: lat, longitude: lon, accuracy } = pos.coords;
+    Estado.gpsPrivado = true;
+    $('privacidad-gps').hidden = false;
+    $('compartir-centro').checked = false;
+    escribirURL();
     capaUbicacion.clearLayers();
     L.circle([lat, lon], { radius: accuracy, color: '#1a73e8', weight: 1, fillOpacity: 0.1, interactive: false }).addTo(capaUbicacion);
     const html = resumenUbicacion(lat, lon, accuracy);
