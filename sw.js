@@ -1,7 +1,9 @@
 'use strict';
 // Modo sin conexión: guarda la aplicación, las fallas y las zonas del mapa que ya se vieron.
 
-const VERSION = 'mapa-sismos-v4';
+// Las páginas del mismo dominio comparten el almacén de cachés: aquí solo se borran las que empiezan por PREFIJO.
+const PREFIJO = 'mapa-sismos-';
+const VERSION = PREFIJO + 'v5';
 const TESELAS = 'mapa-sismos-teselas-v1';
 const MAX_TESELAS = 800;
 
@@ -31,7 +33,7 @@ self.addEventListener('install', (ev) => {
 
 self.addEventListener('activate', (ev) => {
   ev.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== VERSION && k !== TESELAS) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith(PREFIJO) && k !== VERSION && k !== TESELAS) await caches.delete(k);
     await self.clients.claim();
   })());
 });
