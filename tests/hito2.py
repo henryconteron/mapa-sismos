@@ -30,7 +30,7 @@ def ejecutar(pw, url):
         return r.abort()
 
     browser = pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL', 'msedge') or None)
-    c = browser.new_context(timezone_id='Asia/Tokyo', viewport={'width':1366,'height':768})
+    c = browser.new_context(bypass_csp=True, timezone_id='Asia/Tokyo', viewport={'width':1366,'height':768})
     c.route('**/*', ruta)
     p = c.new_page()
     p.on('pageerror', lambda e: errores.append(str(e)))
@@ -58,7 +58,7 @@ def ejecutar(pw, url):
     print('Control sin red',p.evaluate("[Estado.indice.fallas.length,!!Slab.datos]"))
     c.close()
     sin_red = False
-    c = browser.new_context()
+    c = browser.new_context(bypass_csp=True)
     c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort())
     p = c.new_page()
     p.goto(url + '#p=custom&d=2026-12-10,2026-12-10')

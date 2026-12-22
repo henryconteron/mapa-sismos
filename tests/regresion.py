@@ -53,7 +53,7 @@ def ejecutar(pw, url):
 
     navegador = pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL', 'msedge') or None)
     print('Navegador', navegador.version)
-    contexto = navegador.new_context(viewport={'width': 1366, 'height': 768})
+    contexto = navegador.new_context(bypass_csp=True, viewport={'width': 1366, 'height': 768})
     contexto.route('**/*', interceptar)
     p = contexto.new_page()
     errores = []

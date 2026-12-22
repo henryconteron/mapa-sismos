@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Si usas esta herramienta, cítala con estos datos."
+type: software
+title: "Mapa de sismos recientes · Ecuador"
+authors:
+  - family-names: Conteron
+    given-names: Henry
+url: "https://henryconteron.github.io/mapa-sismos/"
+repository-code: "https://github.com/henryconteron/mapa-sismos"
+license: MIT
+abstract: "Sismos recientes e históricos de Ecuador sobre las fallas activas, con perfiles de profundidad, mecanismos focales, gráficos y modo sin conexión."
+keywords:
+  - "sismicidad"
+  - "fallas activas"
+  - "mapa web"
+  - "Ecuador"

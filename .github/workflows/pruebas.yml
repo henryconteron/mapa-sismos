@@ -1,0 +1,35 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Cálculo
+        run: |
+          node tests/teselas.cjs
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Regresiones en el navegador
+        env:
+          BROWSER_CHANNEL: chrome
+        run: |
+          pip install playwright
+          python -B -X utf8 tests/regresion.py
+          python -B -X utf8 tests/hito2.py
+      - name: Página completa en Chrome
+        run: node tests/pagina.mjs

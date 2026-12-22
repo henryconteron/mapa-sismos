@@ -218,3 +218,7 @@ La primera batería comprueba estados, recuperación sin conexión, perfiles y a
 Leaflet 1.9.4 se incluye sin modificar en vendor/leaflet con su [licencia BSD de dos cláusulas](vendor/leaflet/LICENSE). Se mantienen las comprobaciones de integridad de las hojas de estilo y del JavaScript.
 
 Código bajo licencia [MIT](LICENSE). Los datos de fallas en `data/fallas_gem_ecuador.geojson` siguen la licencia CC BY-SA 4.0 de la GEM GAF-DB. Los volcanes en `data/volcanes_gvp.geojson` vienen del Smithsonian GVP (CC0).
+
+## Citar y cambios
+
+Los datos para citar están en [CITATION.cff](CITATION.cff) (GitHub los muestra en «Cite this repository») y los cambios, en [CHANGELOG.md](CHANGELOG.md). Cada cambio corre las pruebas de cálculo y `node tests/pagina.mjs`, que abre la página en Chrome y recorre todas las pestañas (necesita Node 22, sin instalar nada más).
