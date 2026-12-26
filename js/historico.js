@@ -130,7 +130,7 @@ function pedirTiempo() {
 function detener() {
   clearInterval(Tiempo.reloj);
   Tiempo.reloj = null;
-  $('btn-play').textContent = '▶ Reproducir';
+  $('btn-play').textContent = 'Reproducir';
 }
 
 function reproducir() {
@@ -138,7 +138,7 @@ function reproducir() {
   actualizarRangoTiempo();
   if (!Number.isFinite(Tiempo.t0)) { estado('Primero carga sismos para animarlos.', true); return; }
   if (Number($('tiempo').value) >= 1000) $('tiempo').value = 0;
-  $('btn-play').textContent = '⏸ Pausar';
+  $('btn-play').textContent = 'Pausar';
   Tiempo.reloj = setInterval(() => {
     const v = Math.min(1000, Number($('tiempo').value) + 5);
     $('tiempo').value = v;

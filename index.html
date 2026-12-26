@@ -4,33 +4,56 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.tile.opentopomap.org https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://server.arcgisonline.com https://tiles.macrostrat.org https://s3.amazonaws.com; connect-src 'self' https://earthquake.usgs.gov https://www.seismicportal.eu https://macrostrat.org; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23bfe3f7'/%3E%3Cpath d='M22 0L18 14L8 24L14 36L10 48L20 64H50Q64 64 64 50V14Q64 0 50 0Z' fill='%23a9d99b'/%3E%3Cpath d='M34 8L30 30L38 56' stroke='%23e0452f' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='30' r='11' fill='%23fd8d3c' stroke='%231c1a3a' stroke-width='4'/%3E%3Ccircle cx='44' cy='20' r='7' fill='%23d7191c' stroke='%231c1a3a' stroke-width='4'/%3E%3Ccircle cx='48' cy='44' r='8' fill='%2341ab5d' stroke='%231c1a3a' stroke-width='4'/%3E%3C/svg%3E">
   <title>Mapa de sismos recientes · Ecuador</title>
   <meta name="description" content="Sismos recientes e históricos de Ecuador sobre las fallas activas, con perfiles de profundidad, mecanismos focales, gráficos y modo sin conexión.">
-  <meta name="theme-color" content="#0b5cad">
+  <meta name="theme-color" content="#ffffff">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icono.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icono-192.png">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="style.css?v=20261221">
+  <link rel="preload" href="vendor/letras/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/estilo.css?v=6da2a622">
 </head>
-<body>
-  <div id="map" aria-label="Mapa de sismos"></div>
+<body data-vista="inicio">
+  <header class="cabecera">
+    <div class="contenedor cab-fila">
+      <h1>Mapa de sismos</h1>
+      <details class="menu-informe">
+        <summary>Guardar</summary>
+        <div class="menu">
+          <button id="btn-enlace" type="button">Copiar enlace</button>
+          <button id="btn-csv" type="button">Sismos (CSV)</button>
+          <button id="btn-geojson" type="button">Sismos (GeoJSON)</button>
+          <button id="i-borrar" type="button" class="peligro">Borrar datos</button>
+          <p class="menu-nota">Se exportan los sismos que se muestran con los filtros actuales. Los filtros y la última consulta se guardan en este navegador, para verlos sin conexión.</p>
+        </div>
+      </details>
+    </div>
+    <div class="contenedor"><p id="aviso" class="status" role="status" hidden></p></div>
+  </header>
+  <nav class="pestanas" role="tablist" aria-label="Secciones completas">
+    <div class="contenedor">
+      <button role="tab" id="tab-mapa-sismos" aria-controls="mapa-sismos" data-panel="mapa-sismos" class="activa" aria-selected="true">Los sismos</button>
+      <button role="tab" id="tab-fallas" aria-controls="fallas" data-panel="fallas" aria-selected="false">La falla cercana</button>
+      <button role="tab" id="tab-perfil" aria-controls="perfil" data-panel="perfil" aria-selected="false">La hondura</button>
+      <button role="tab" id="tab-graficos" aria-controls="graficos" data-panel="graficos" aria-selected="false">El ritmo</button>
+      <button role="tab" id="tab-replicas" aria-controls="replicas" data-panel="replicas" aria-selected="false">Las réplicas</button>
+      <button role="tab" id="tab-metodologia" aria-controls="metodologia" data-panel="metodologia" aria-selected="false">Cómo se calcula</button>
+    </div>
+  </nav>
+  <main class="contenedor">
 
-  <button id="toggle-panel" class="panel-toggle" aria-expanded="true" aria-controls="panel">Filtros</button>
-
-  <aside id="panel" class="panel">
-    <header class="panel-head">
-      <h1>Sismos · Ecuador</h1>
+    <!-- ================= LOS SISMOS ================= -->
+    <section id="mapa-sismos" class="panel activo" role="tabpanel">
+      <div class="dos-col">
+        <div class="col-datos">
+          <div class="tarjeta">
+            <h2>Qué buscar</h2>
       <p id="status" class="status" role="status">Cargando…</p>
       <p id="estado-hist" class="status" role="status" hidden></p>
       <p id="estado-fm" class="status" role="status" hidden></p>
       <p id="campo-estado" class="status" role="status" hidden></p>
-      <p id="aviso" class="status" role="status" hidden></p>
-    </header>
-
-    <details open>
-      <summary>Sismos recientes</summary>
       <label><input type="checkbox" id="src-usgs" checked> USGS (FDSN)</label>
       <label><input type="checkbox" id="src-emsc" checked> EMSC (FDSN)</label>
       <label><input type="checkbox" id="dedupe" checked> Unir eventos repetidos entre fuentes</label>
@@ -73,13 +96,12 @@
         </select>
       </label>
 
-      <button id="reload" class="primary">Actualizar</button>
-    </details>
-
-    <details>
-      <summary>Capas</summary>
+      <button type="button" class="boton" id="reload">Actualizar</button>
+          </div>
+          <div class="tarjeta">
+            <h2>Capas</h2>
       <label><input type="checkbox" id="lyr-gem" checked> Fallas activas (GEM GAF-DB)</label>
-      <label><input type="checkbox" id="lyr-propia" checked> Mi traza (falla_porotoyacu.geojson)</label>
+      <label><input type="checkbox" id="lyr-propia" checked> Mi traza</label>
       <label><input type="checkbox" id="lyr-volc" checked> Volcanes del Holoceno (Smithsonian GVP)</label>
       <label id="fila-slab"><input type="checkbox" id="lyr-slab"> Placa subducida (Slab2, USGS)</label>
       <label><input type="checkbox" id="lyr-geo"> Mapa geológico (Macrostrat)</label>
@@ -106,18 +128,13 @@
         <input type="file" id="file-fm" accept=".csv,.txt,text/csv">
       </label>
       <p class="hint">El CSV necesita columnas lat, lon, rumbo, buz y desliz (también acepta strike, dip, rake o las de Vaca et al. 2019: la_i, lo_i, pf_i, mg_i, az1, dp1, rk1). Prof, mag y fecha son opcionales. Se lee solo en tu navegador, no se sube a ningún lado.</p>
-    </details>
-
-    <details>
-      <summary>Herramientas</summary>
+          </div>
+          <div class="tarjeta">
+            <h2>Medir y ubicarte</h2>
       <div class="botones">
-        <button id="btn-graficos">Gráficos</button>
-        <button id="btn-perfil">Perfil de profundidad</button>
-        <button id="btn-fallas">Sismos cerca de fallas</button>
-        <button id="btn-ubicacion">Mi ubicación</button>
-        <button id="btn-medir">Medir distancia</button>
-        <button id="btn-coord">Coordenadas</button>
-        <button id="btn-replicas">Réplicas</button>
+        <button type="button" class="boton suave mini" id="btn-ubicacion">Mi ubicación</button>
+        <button type="button" class="boton suave mini" id="btn-medir">Medir distancia</button>
+        <button type="button" class="boton suave mini" id="btn-coord">Coordenadas</button>
       </div>
       <div id="privacidad-gps" class="hint" hidden>
         El enlace omite el centro tras usar el GPS. Los extremos del perfil se comparten si hay un trazado.
@@ -125,20 +142,12 @@
           <span id="vista-centro"></span></label>
       </div>
       <div id="info-ubicacion" class="hint" hidden></div>
-      <h3>Exportar y compartir</h3>
-      <div class="botones">
-        <button id="btn-csv">CSV</button>
-        <button id="btn-geojson">GeoJSON</button>
-        <button id="btn-enlace">Copiar enlace</button>
-      </div>
-      <p class="hint">Exporta los sismos que se muestran con los filtros actuales. El enlace conserva filtros y capas. Los períodos móviles se recalculan al abrirlo.</p>
-    </details>
-
-    <details>
-      <summary>Línea de tiempo</summary>
+          </div>
+          <div class="tarjeta">
+            <h2>Línea de tiempo</h2>
       <input type="range" id="tiempo" min="0" max="1000" value="1000" aria-label="Mostrar sismos hasta esta fecha">
       <div class="row tiempo-ctrl">
-        <button id="btn-play">▶ Reproducir</button>
+        <button type="button" class="boton suave mini" id="btn-play">Reproducir</button>
         <select id="velocidad" aria-label="Velocidad">
           <option value="200">Lento</option>
           <option value="80" selected>Normal</option>
@@ -147,31 +156,61 @@
       </div>
       <p id="tiempo-texto" class="hint">Mostrando todo.</p>
       <p class="hint">Mueve la barra o dale a reproducir para ver cómo se acumulan los sismos cargados (recientes, históricos y mecanismos).</p>
-    </details>
-
-    <footer class="hint">
-      Datos: <a href="https://earthquake.usgs.gov/fdsnws/event/1/" target="_blank" rel="noopener">USGS</a>,
-      <a href="https://www.seismicportal.eu/fdsn-wsevent.html" target="_blank" rel="noopener">EMSC</a>,
-      <a href="https://www.isc.ac.uk/iscgem/" target="_blank" rel="noopener">ISC-GEM</a>,
-      fallas de <a href="https://github.com/GEMScienceTools/gem-global-active-faults" target="_blank" rel="noopener">GEM GAF-DB</a> (CC BY-SA 4.0).
-      Relieve del perfil: SRTM y GMTED2010 (USGS) vía <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>.
-      Volcanes: <a href="https://volcano.si.edu/" target="_blank" rel="noopener">Smithsonian GVP</a> (CC0). Geología: <a href="https://macrostrat.org/" target="_blank" rel="noopener">Macrostrat</a> (CC BY 4.0). Relieve sombreado: Esri.
-      Catálogo oficial de Ecuador: <a href="https://www.igepn.edu.ec/portal/sismos/index2.html" target="_blank" rel="noopener">IG-EPN</a>.
-    </footer>
-  </aside>
-
-  <section id="hoja" class="hoja" hidden aria-label="Análisis">
-    <div class="hoja-barra">
-      <div role="tablist" class="tabs">
-        <button role="tab" data-tab="graficos" class="tab activa">Gráficos</button>
-        <button role="tab" data-tab="perfil" class="tab">Perfil</button>
-        <button role="tab" data-tab="fallas" class="tab">Cerca de fallas</button>
-        <button role="tab" data-tab="replicas" class="tab">Réplicas</button>
+          </div>
+        </div>
+        <div class="col-res con-res">
+          <div id="hueco-mapa-sismos"><div id="bloque-mapa"><div class="mapa-cont"><div id="map" role="application" aria-label="Mapa de sismos"></div></div></div></div>
+        </div>
       </div>
-      <button id="hoja-cerrar" class="cerrar" aria-label="Cerrar">✕</button>
-    </div>
+    </section>
 
-    <div id="tab-graficos" class="tab-cuerpo">
+    <!-- ================= LA FALLA CERCANA ================= -->
+    <section id="fallas" class="panel" role="tabpanel">
+      <div class="dos-col">
+        <div class="col-datos">
+          <div class="tarjeta">
+            <h2>Sismos cerca de cada traza</h2>
+      <div class="row perfil-ctrl">
+        <label>Distancia máxima a la traza (km) <input type="number" id="fallas-radio" value="10" min="1" max="100" step="1"></label>
+        <button type="button" class="boton" id="fallas-calcular">Calcular</button>
+      </div>
+      <p class="hint">Cuenta los epicentros visibles de los sismos recientes a esa distancia de cada traza. Que un sismo esté cerca de una falla no significa que esa falla lo generó: para eso hacen falta la profundidad, el mecanismo focal y la geometría de la falla en profundidad.</p>
+      <div id="fallas-tabla"></div>
+          </div>
+        </div>
+        <div class="col-res con-res">
+          <div id="hueco-fallas"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= LA HONDURA ================= -->
+    <section id="perfil" class="panel" role="tabpanel">
+      <div class="dos-col">
+        <div class="col-datos">
+          <div class="tarjeta">
+            <h2>Corte de profundidad</h2>
+      <div class="row perfil-ctrl">
+        <button type="button" class="boton" id="perfil-trazar">Trazar en el mapa</button>
+        <label>Ancho a cada lado (km) <input type="number" id="perfil-ancho" value="20" min="1" max="200" step="1"></label>
+        <label class="check-abajo"><input type="checkbox" id="perfil-hist" checked> Incluir históricos</label>
+        <button type="button" class="boton suave mini" id="perfil-borrar">Borrar</button>
+        <button type="button" class="boton suave mini" id="btn-png-perfil">PNG</button>
+      </div>
+      <p id="perfil-texto" class="hint"></p>
+      <div class="lienzo alto"><canvas id="g-perfil"></canvas></div>
+          </div>
+        </div>
+        <div class="col-res con-res">
+          <div id="hueco-perfil"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= EL RITMO ================= -->
+    <section id="graficos" class="panel" role="tabpanel">
+          <div class="tarjeta">
+            <h2>Gráficos</h2>
       <label class="campo-linea">Datos
         <select id="graf-conjunto">
           <option value="recientes">Sismos recientes</option>
@@ -180,69 +219,74 @@
           <option value="replicas">Réplicas analizadas</option>
         </select>
       </label>
-      <button id="btn-png-graficos">Descargar PNG</button>
+      <button type="button" class="boton suave mini" id="btn-png-graficos">Descargar PNG</button>
       <div class="graficos">
         <figure><figcaption>Magnitud en el tiempo</figcaption><div class="lienzo"><canvas id="g-magt"></canvas></div></figure>
         <figure><figcaption>Número acumulado</figcaption><div class="lienzo"><canvas id="g-acum"></canvas></div></figure>
         <figure><figcaption>Frecuencia-magnitud</figcaption><div class="lienzo"><canvas id="g-fm"></canvas></div><p id="texto-b" class="hint"></p></figure>
       </div>
-    </div>
+          </div>
+    </section>
 
-    <div id="tab-perfil" class="tab-cuerpo" hidden>
-      <div class="row perfil-ctrl">
-        <button id="perfil-trazar" class="primary-chico">Trazar en el mapa</button>
-        <label>Ancho a cada lado (km) <input type="number" id="perfil-ancho" value="20" min="1" max="200" step="1"></label>
-        <label class="check-abajo"><input type="checkbox" id="perfil-hist" checked> Incluir históricos</label>
-        <button id="perfil-borrar">Borrar</button>
-        <button id="btn-png-perfil">PNG</button>
-      </div>
-      <p id="perfil-texto" class="hint"></p>
-      <div class="lienzo alto"><canvas id="g-perfil"></canvas></div>
-    </div>
-
-    <div id="tab-fallas" class="tab-cuerpo" hidden>
-      <div class="row perfil-ctrl">
-        <label>Distancia máxima a la traza (km) <input type="number" id="fallas-radio" value="10" min="1" max="100" step="1"></label>
-        <button id="fallas-calcular" class="primary-chico">Calcular</button>
-      </div>
-      <p class="hint">Cuenta los epicentros visibles de los sismos recientes a esa distancia de cada traza. Que un sismo esté cerca de una falla no significa que esa falla lo generó: para eso hacen falta la profundidad, el mecanismo focal y la geometría de la falla en profundidad.</p>
-      <div id="fallas-tabla"></div>
-    </div>
-
-    <div id="tab-replicas" class="tab-cuerpo" hidden>
+    <!-- ================= LAS RÉPLICAS ================= -->
+    <section id="replicas" class="panel" role="tabpanel">
+      <div class="dos-col">
+        <div class="col-datos">
+          <div class="tarjeta">
+            <h2>Secuencia</h2>
       <div class="row perfil-ctrl">
         <label class="ancho">Sismo principal <select id="rep-principal"></select></label>
         <label>Radio (km) <input type="number" id="rep-radio" value="50" min="1" max="1000" step="1"></label>
         <label>Días <input type="number" id="rep-dias" value="100" min="1" max="3650" step="1"></label>
         <label>M mín. <input type="number" id="rep-mmin" value="2.5" min="0" max="7" step="0.1"></label>
-        <button id="rep-analizar" class="primary-chico">Analizar</button>
+        <button type="button" class="boton" id="rep-analizar">Analizar</button>
       </div>
       <div id="rep-texto" role="status"></div>
       <div class="graficos">
         <figure><figcaption>Tasa de réplicas y ajuste de Omori</figcaption><div class="lienzo"><canvas id="g-rep-tasa"></canvas></div></figure>
         <figure><figcaption>Réplicas acumuladas (línea discontinua: modelo)</figcaption><div class="lienzo"><canvas id="g-rep-acum"></canvas></div></figure>
       </div>
-    </div>
-  </section>
+          </div>
+        </div>
+        <div class="col-res con-res">
+          <div id="hueco-replicas"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CÓMO SE CALCULA ================= -->
+    <section id="metodologia" class="panel texto" role="tabpanel">
+      <div class="tarjeta" id="metodo"></div>
+    </section>
+  </main>
+
+  <footer class="contenedor pie-pagina">
+    <p>Código abierto bajo licencia MIT. <a href="https://github.com/henryconteron/mapa-sismos">Repositorio en GitHub</a>. No reemplaza al catálogo oficial del Instituto Geofísico (IG-EPN).</p>
+    <p>Datos: <a href="https://earthquake.usgs.gov/fdsnws/event/1/" target="_blank" rel="noopener">USGS</a>, <a href="https://www.seismicportal.eu/fdsn-wsevent.html" target="_blank" rel="noopener">EMSC</a>, <a href="https://www.isc.ac.uk/iscgem/" target="_blank" rel="noopener">ISC-GEM</a>, fallas de <a href="https://github.com/GEMScienceTools/gem-global-active-faults" target="_blank" rel="noopener">GEM GAF-DB</a> (CC BY-SA 4.0). Relieve del perfil: SRTM y GMTED2010 (USGS) vía <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>. Volcanes: <a href="https://volcano.si.edu/" target="_blank" rel="noopener">Smithsonian GVP</a> (CC0). Geología: <a href="https://macrostrat.org/" target="_blank" rel="noopener">Macrostrat</a> (CC BY 4.0). Relieve sombreado: Esri. Catálogo oficial de Ecuador: <a href="https://www.igepn.edu.ec/portal/sismos/index2.html" target="_blank" rel="noopener">IG-EPN</a>. Contornos de los dibujos: Natural Earth.</p>
+  </footer>
 
   <script src="vendor/leaflet/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="js/util.js?v=20261221"></script>
-  <script src="js/fuentes.js?v=20261221"></script>
-  <script src="js/beachball.js?v=20261221"></script>
-  <script src="js/analisis.js?v=20261221"></script>
-  <script src="js/graficos.js?v=20261221"></script>
-  <script src="js/app.js?v=20261221"></script>
-  <script src="js/topografia.js?v=20261221"></script>
-  <script src="js/perfil.js?v=20261221"></script>
-  <script src="js/volcanes.js?v=20261221"></script>
-  <script src="js/slab.js?v=20261221"></script>
-  <script src="js/geologia.js?v=20261221"></script>
-  <script src="js/mecanismos.js?v=20261221"></script>
-  <script src="js/historico.js?v=20261221"></script>
-  <script src="js/campo.js?v=20261221"></script>
-  <script src="js/medicion.js?v=20261221"></script>
-  <script src="js/replicas.js?v=20261221"></script>
-  <script src="js/leyenda.js?v=20261221"></script>
+  <script src="js/contorno.js?v=6da2a622"></script>
+  <script src="js/util.js?v=6da2a622"></script>
+  <script src="js/fuentes.js?v=6da2a622"></script>
+  <script src="js/beachball.js?v=6da2a622"></script>
+  <script src="js/analisis.js?v=6da2a622"></script>
+  <script src="js/graficos.js?v=6da2a622"></script>
+  <script src="js/marco.js?v=6da2a622"></script>
+  <script src="js/app.js?v=6da2a622"></script>
+  <script src="js/topografia.js?v=6da2a622"></script>
+  <script src="js/perfil.js?v=6da2a622"></script>
+  <script src="js/volcanes.js?v=6da2a622"></script>
+  <script src="js/slab.js?v=6da2a622"></script>
+  <script src="js/geologia.js?v=6da2a622"></script>
+  <script src="js/mecanismos.js?v=6da2a622"></script>
+  <script src="js/historico.js?v=6da2a622"></script>
+  <script src="js/campo.js?v=6da2a622"></script>
+  <script src="js/medicion.js?v=6da2a622"></script>
+  <script src="js/replicas.js?v=6da2a622"></script>
+  <script src="js/leyenda.js?v=6da2a622"></script>
+  <script src="js/metodologia.js?v=6da2a622"></script>
+  <script src="js/fichas.js?v=6da2a622"></script>
 </body>
 </html>

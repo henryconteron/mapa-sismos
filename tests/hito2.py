@@ -68,6 +68,7 @@ def ejecutar(pw, url):
         p.wait_for_function("!!navigator.serviceWorker.controller && Estado.indice.fallas.length===196")
         if not p.evaluate("leerFiltros().inicio.toISOString() === '2026-12-10T00:00:00.000Z'"):
             errores.append('Enlace antiguo debe mantener UTC')
+        p.evaluate("abrirPanel('mapa-sismos')")
         if not p.locator('#tz').is_visible():
             errores.append('Selector de hora ausente en rango personalizado')
     p.wait_for_load_state('networkidle')

@@ -42,7 +42,11 @@ function visibles(lista) {
 }
 
 // Parámetros del enlace (después del #)
-const PARAMS = new URLSearchParams(location.hash.slice(1));
+// Si no hay enlace, se usan los filtros guardados en este navegador.
+const CLAVE_VISTA = 'mapa-sismos:vista:v1';
+const DE_ENLACE = location.hash.includes('=');
+const PARAMS = new URLSearchParams(DE_ENLACE ? location.hash.slice(1) : (() => { try { return localStorage.getItem(CLAVE_VISTA) || ''; } catch { return ''; } })());
+if (DE_ENLACE) history.replaceState(null, '', location.pathname + location.search + '#inicio');
 
 // ---------- Mapa base ----------
 const vistaInicial = (PARAMS.get('v') || '').split(',').map(Number);
@@ -52,6 +56,15 @@ if (vistaInicial.length === 3 && vistaInicial.every(Number.isFinite)) {
 } else {
   mapa.setView([-1.4, -78.4], 7);
 }
+
+// Con el mapa todavía cerrado no hay tamaño: el encuadre se aplica al abrirlo.
+let encuadrePendiente = null, mapaAbierto = false;
+const encuadrar = mapa.fitBounds.bind(mapa);
+mapa.fitBounds = (limites, op) => {
+  if (mapaAbierto) return encuadrar(limites, op);
+  encuadrePendiente = [limites, op];
+  return mapa;
+};
 
 const BASES = {
   osm: ['OpenStreetMap', L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -65,7 +78,6 @@ const BASES = {
   })]
 };
 let baseActual = BASES[PARAMS.get('b')] ? PARAMS.get('b') : 'topo';
-BASES[baseActual][1].addTo(mapa);
 L.control.scale({ imperial: false }).addTo(mapa);
 
 const capaSismos = L.layerGroup().addTo(mapa);
@@ -121,6 +133,7 @@ function informar(id, texto, error = false) {
 }
 
 function estado(texto, error = false) {
+  if (texto && Marco.vista() !== 'detalle') Marco.aviso(texto);
   informar('aviso', texto, error);
 }
 
@@ -273,7 +286,9 @@ $('file-geojson').addEventListener('change', (ev) => {
 // ---------- Filtros y carga ----------
 function zonaActual() {
   if ($('region').value === 'vista') {
-    const b = mapa.getBounds();
+    // Sin abrir el mapa se toma lo que se vería en una pantalla de 800 por 560.
+    const c = mapa.project(mapa.getCenter()), medio = L.point(400, 280);
+    const b = mapaAbierto ? mapa.getBounds() : L.latLngBounds(mapa.unproject(c.subtract(medio)), mapa.unproject(c.add(medio)));
     return { minlat: b.getSouth(), maxlat: b.getNorth(), minlon: b.getWest(), maxlon: b.getEast() };
   }
   return REGIONES[$('region').value];
@@ -315,6 +330,7 @@ function presentarRecientes(eventos, filtros, mensaje, error = false) {
   dibujarSismos();
   avisarCambio();
   informar('status', mensaje, error);
+  Marco.refrescar();
 }
 
 function invalidarRecientes() {
@@ -431,7 +447,8 @@ function escribirURL() {
   for (const g of Ganchos.estadoURL) {
     try { g.escribir(p); } catch (err) { console.error(err); }
   }
-  history.replaceState(null, '', '#' + p.toString().replace(/%2C/g, ','));
+  Estado.enlace = p.toString().replace(/%2C/g, ',');
+  try { localStorage.setItem(CLAVE_VISTA, Estado.enlace); } catch { /* sin almacenamiento */ }
 }
 
 function leerURLNucleo() {
@@ -461,6 +478,7 @@ function leerURLNucleo() {
 async function copiarEnlace() {
   escribirURL();
   const enlace = new URL(location.href);
+  enlace.hash = Estado.enlace;
   const incluir = Estado.gpsPrivado && $('compartir-centro').checked;
   $('compartir-centro').checked = false;
   if (incluir) enlace.hash += '&v=' + centroURL();
@@ -559,33 +577,45 @@ function exportarGeoJSON() {
   estado(`Exportados ${plural(ev.length, 'sismo', 'sismos')} en GeoJSON.`);
 }
 
-// ---------- Hoja de análisis (gráficos y demás pestañas) ----------
+// ---------- Secciones completas ----------
+// El mapa es uno solo y pasa de una sección a otra. El fondo externo se pide al abrirlo por primera vez.
+const PANELES = { recientes: 'mapa-sismos', fallas: 'fallas', perfil: 'perfil', graficos: 'graficos', replicas: 'replicas' };
+const panelAbierto = () => (document.body.dataset.vista === 'detalle' ? document.querySelector('.panel.activo')?.id : null);
+function abrirPanel(id, sinPaso) {
+  for (const b of document.querySelectorAll('.pestanas button')) {
+    const activo = b.dataset.panel === id;
+    b.classList.toggle('activa', activo);
+    b.setAttribute('aria-selected', String(activo));
+  }
+  for (const c of document.querySelectorAll('.panel')) c.classList.toggle('activo', c.id === id);
+  Marco.detalle(id, sinPaso);
+  const hueco = $('hueco-' + id);
+  if (hueco) {
+    hueco.appendChild($('bloque-mapa'));
+    const centro = mapa.getCenter(), nivel = mapa.getZoom();
+    mapa.invalidateSize({ pan: false });
+    mapa.setView(centro, nivel, { animate: false });
+    if (!mapaAbierto) BASES[baseActual][1].addTo(mapa);
+    mapaAbierto = true;
+    if (encuadrePendiente) { encuadrar(...encuadrePendiente); encuadrePendiente = null; }
+  }
+  if (Ganchos.pestañas[id]) Hoja.tab = id;
+  if (id === 'perfil') pedirRelieve();
+  if (id === 'metodologia' && !$('metodo').innerHTML) $('metodo').innerHTML = METODO.HTML;
+  redibujarHoja();
+}
+for (const b of document.querySelectorAll('.pestanas button')) b.addEventListener('click', () => abrirPanel(b.dataset.panel));
+
+// ---------- Análisis: gráficos, perfil, fallas y réplicas ----------
 const Hoja = { tab: 'graficos', puntos: { magt: [], acum: [], fm: [], perfil: [] } };
 const enMovil = () => window.matchMedia('(max-width: 640px)').matches;
 
-function abrirHoja(tab) {
-  $('hoja').hidden = false;
-  document.body.classList.add('con-hoja');
-  if (enMovil()) { $('panel').hidden = true; $('toggle-panel').setAttribute('aria-expanded', 'false'); }
-  mostrarTab(tab || Hoja.tab);
-}
-
-function cerrarHoja() {
-  $('hoja').hidden = true;
-  document.body.classList.remove('con-hoja');
-}
-
-function mostrarTab(tab) {
-  Hoja.tab = tab;
-  for (const b of document.querySelectorAll('#hoja .tab')) b.classList.toggle('activa', b.dataset.tab === tab);
-  for (const c of document.querySelectorAll('#hoja .tab-cuerpo')) c.hidden = c.id !== 'tab-' + tab;
-  redibujarHoja();
-}
+function abrirHoja(tab) { abrirPanel(PANELES[tab || Hoja.tab]); }
 
 function redibujarHoja() {
-  if ($('hoja').hidden) return;
-  const fn = Ganchos.pestañas[Hoja.tab];
+  const fn = Ganchos.pestañas[panelAbierto()];
   if (fn) fn();
+  Marco.refrescar();
 }
 
 Ganchos.conjuntos.recientes = () => mapa.hasLayer(capaSismos) ? visibles(Estado.recientes) : [];
@@ -654,16 +684,7 @@ $('region').addEventListener('change', (ev) => {
 });
 enlazarCasilla('lyr-gem', capaGEM);
 enlazarCasilla('lyr-propia', capaPropia);
-$('toggle-panel').addEventListener('click', () => {
-  const panel = $('panel');
-  panel.hidden = !panel.hidden;
-  $('toggle-panel').setAttribute('aria-expanded', String(!panel.hidden));
-  if (!panel.hidden && enMovil()) cerrarHoja();
-});
-$('btn-graficos').addEventListener('click', () => abrirHoja('graficos'));
 $('graf-conjunto').addEventListener('change', dibujarGraficos);
-$('hoja-cerrar').addEventListener('click', cerrarHoja);
-for (const b of document.querySelectorAll('#hoja .tab')) b.addEventListener('click', () => mostrarTab(b.dataset.tab));
 $('btn-csv').addEventListener('click', exportarCSV);
 $('btn-geojson').addEventListener('click', exportarGeoJSON);
 $('btn-enlace').addEventListener('click', copiarEnlace);
@@ -686,12 +707,16 @@ leerURLNucleo();
 $('mag-val').textContent = Number($('mag-min').value).toFixed(1);
 mostrarFechas();
 
-// En el celular el panel empieza cerrado para ver el mapa
-if (enMovil()) {
-  $('panel').hidden = true;
-  $('toggle-panel').setAttribute('aria-expanded', 'false');
-}
-
+$('i-borrar').addEventListener('click', () => {
+  $('period').value = '30'; $('mag-min').value = 2.5; $('mag-val').textContent = '2.5'; $('depth-min').value = 0; $('depth-max').value = 700;
+  $('region').value = 'ecuador'; $('src-usgs').checked = $('src-emsc').checked = $('dedupe').checked = true;
+  mostrarFechas(); borrarPerfil(); Estado.ejemplo = false; Estado.elegido = null;
+  Object.assign(Replicas, { solicitud: null, principal: null, consulta: null, eventos: [], ajuste: null, cargando: false, error: false }); capaReplicas.clearLayers();
+  clearTimeout(urlPendiente);
+  for (const k of [CLAVE_VISTA, CLAVE_RESPALDO]) try { localStorage.removeItem(k); } catch { /* sin almacenamiento */ }
+  presentarRecientes([], null, 'Datos borrados. Pulsa Actualizar para consultar otra vez.');
+  Marco.borrar();
+});
 
 // Los demás módulos se registran antes de que termine de cargar la página
 document.addEventListener('DOMContentLoaded', () => {

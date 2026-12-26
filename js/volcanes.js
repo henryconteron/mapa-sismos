@@ -72,6 +72,8 @@ function volcanesEnPerfil(A, B, semiancho) {
 
 // Rehace el perfil (si hay uno) para sumar o quitar los volcanes
 function refrescarPerfil() {
+  // Con un perfil en el enlace, los volcanes pueden llegar antes de que carguen los demás archivos.
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', refrescarPerfil, { once: true }); return; }
   if (typeof Perfil !== 'undefined' && Perfil.A && Perfil.B && !Perfil.trazando) actualizarPerfil();
 }
 

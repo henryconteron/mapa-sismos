@@ -91,8 +91,8 @@ def ejecutar(pw, url):
     print('Reconexión 204', p.evaluate("$('status').textContent"))
     for w in (320, 390, 1366):
         p.set_viewport_size({'width': w, 'height': 768})
-        p.evaluate("$('panel').hidden=false")
-        if p.evaluate("$('panel').scrollWidth > $('panel').clientWidth"):
+        p.evaluate("abrirPanel('mapa-sismos')")
+        if p.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"):
             errores.append(f'Desborde a {w}')
     p.wait_for_load_state('networkidle')
     contexto.close()

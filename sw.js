@@ -2,12 +2,13 @@
 // Modo sin conexión: guarda la aplicación, las fallas y las zonas del mapa que ya se vieron.
 
 // Las páginas del mismo dominio comparten el almacén de cachés: al activar solo se borran las versiones de esta.
-const VERSION = 'mapa-sismos-v7';
+const VERSION = 'mapa-sismos-v8';
 const TESELAS = 'mapa-sismos-teselas-v1';
 const MAX_TESELAS = 800;
 
 const ARCHIVOS = [
-  './', 'index.html', 'style.css', 'manifest.webmanifest', 'icono.svg', 'icono-192.png', 'icono-512.png',
+  './', 'index.html', 'css/estilo.css', 'vendor/letras/fredoka.woff2', 'vendor/letras/nunito-sans.woff2',
+  'js/contorno.js', 'js/marco.js', 'js/metodologia.js', 'js/fichas.js', 'manifest.webmanifest', 'icono.svg', 'icono-192.png', 'icono-512.png',
   'js/util.js', 'js/fuentes.js', 'js/beachball.js', 'js/analisis.js', 'js/graficos.js', 'js/app.js',
   'js/topografia.js', 'js/perfil.js', 'js/volcanes.js', 'js/slab.js', 'js/geologia.js', 'js/mecanismos.js',
   'js/historico.js', 'js/campo.js', 'js/medicion.js', 'js/replicas.js', 'js/leyenda.js',

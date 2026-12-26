@@ -195,7 +195,7 @@ async (tiempos) => {
   const aj = ajustarOmori(tiempos, 0, 10);
   comprobar('Omori por cuantiles', Math.abs(aj.p - 1) < .01 && Math.abs(aj.c - .1) < .002 &&
     Math.abs(aj.K - 300 / Math.log(101)) < .2, [aj.p, aj.c, aj.K]);
-  cerrarHoja();
+  abrirPanel('metodologia');
   await recientes(200, 200);
   window.fetch = async () => new Promise(resolve => setTimeout(() => resolve(respuesta(200, [us])), 20));
   const pendiente = cargarSismos();

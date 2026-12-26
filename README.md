@@ -4,6 +4,12 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 
 **Ver el mapa:** https://henryconteron.github.io/mapa-sismos/
 
+## Fichas e informe
+
+El inicio tiene cinco fichas: los sismos, la falla cercana, la hondura, el ritmo y las réplicas. Cada una hace una pregunta y responde al momento, con un dibujo que sale de los sismos consultados. El mapa con fondo externo se carga solo al abrir una sección completa. **Más detalle** abre la misma parte en las secciones completas, que siguen el mismo orden y colores, y **Menos detalle** regresa.
+
+El informe se arma con lo que haya, incluso un solo dato, y sale en PDF o como texto. El nombre del estudio, el sitio, el autor y las notas se guardan en el navegador y no van en los enlaces.
+
 ## Qué hace
 
 - Al abrirse, consulta en vivo los sismos de los últimos 30 días en Ecuador (incluida la zona costa afuera).
@@ -66,7 +72,7 @@ Mapa web que muestra los sismos recientes e históricos de Ecuador sobre las fal
 
 ### Réplicas y ley de Omori
 
-- En la ventana de un sismo de M ≥ 4.5 hay un botón «Analizar réplicas»; también se puede elegir uno de la lista en la pestaña Réplicas.
+- En la ventana de un sismo de M ≥ 4.5 hay un botón «Analizar réplicas»; también se puede elegir uno de la lista en Las réplicas.
 - La ventana de búsqueda por defecto es la de Gardner y Knopoff (1974) para esa magnitud, y se puede cambiar. Las réplicas se piden al USGS y se dibujan en el mapa.
 - Ajusta la **ley de Omori modificada**, n(t) = K / (t + c)^p, por máxima verosimilitud (Ogata, 1983), con errores estándar a partir de la matriz de información. Solo usa réplicas sobre la magnitud de completitud.
 - Muestra la réplica mayor y su diferencia con el principal (ley de Båth, típica ≈ 1.2) y el valor b de la secuencia.
@@ -147,7 +153,7 @@ Las teselas y la consulta de unidades son de Macrostrat, bajo [CC BY 4.0](https:
 
 | Archivo | Qué hace |
 |---|---|
-| `index.html`, `style.css` | Página y estilos |
+| `index.html`, `css/estilo.css` | Página y estilos |
 | `js/util.js` | Funciones comunes (colores, fechas, distancias, descargas) |
 | `js/fuentes.js` | Consultas a USGS, EMSC e ISC-GEM, y unión de eventos repetidos |
 | `js/analisis.js` | Proyección, índice de fallas, distancias a trazas, perfil, Mc y valor b |
@@ -160,6 +166,11 @@ Las teselas y la consulta de unidades son de Macrostrat, bajo [CC BY 4.0](https:
 | `js/medicion.js` | Distancias, rumbos, coordenadas UTM y descarga en PNG |
 | `js/replicas.js` | Ventana de réplicas, ajuste de Omori y diferencia de magnitudes de Båth |
 | `js/leyenda.js` | Leyenda automática del mapa |
+| `js/contorno.js` | Contorno de Ecuador y sus vecinos (Natural Earth, dominio público) para los dibujos |
+| `js/fichas.js` | Preguntas, dibujos e informe |
+| `js/marco.js` | Inicio, fichas e informe: piezas comunes con mis otras herramientas |
+| `js/metodologia.js` | Texto y referencias de Cómo se calcula |
+| `vendor/letras/` | Fredoka y Nunito Sans (SIL OFL 1.1) |
 | `sw.js`, `manifest.webmanifest` | Funcionamiento sin conexión e instalación como app |
 
 ## Traza de la Falla Porotoyacu
@@ -189,7 +200,7 @@ Ejemplo de estructura:
 
 ## Actualizar la versión publicada
 
-Los archivos de `index.html` llevan `?v=AAAAMMDD-revisión` al final (por ejemplo `js/app.js?v=20261219-3`). Al cambiar el código, sube ese número en todas las líneas y la constante `VERSION` de `sw.js`, para que los navegadores no sigan usando la copia anterior guardada.
+Los archivos de `index.html` llevan `?v=` y una huella de su contenido. Al cambiar el código, corre `node tests/version.cjs --poner` y sube la constante `VERSION` de `sw.js`, para que los celulares con la app instalada bajen la versión nueva.
 
 ## Uso local
 
@@ -219,6 +230,8 @@ Leaflet 1.9.4 se incluye sin modificar en vendor/leaflet con su [licencia BSD de
 
 Código bajo licencia [MIT](LICENSE). Los datos de fallas en `data/fallas_gem_ecuador.geojson` siguen la licencia CC BY-SA 4.0 de la GEM GAF-DB. Los volcanes en `data/volcanes_gvp.geojson` vienen del Smithsonian GVP (CC0).
 
+Las letras Fredoka y Nunito Sans van en `vendor/letras/` con su licencia SIL OFL 1.1.
+
 ## Citar y cambios
 
-Los datos para citar están en [CITATION.cff](CITATION.cff) (GitHub los muestra en «Cite this repository») y los cambios, en [CHANGELOG.md](CHANGELOG.md). Cada cambio corre las pruebas de cálculo y `node tests/pagina.mjs`, que abre la página en Chrome y recorre todas las pestañas (necesita Node 22, sin instalar nada más).
+Los datos para citar están en [CITATION.cff](CITATION.cff) (GitHub los muestra en «Cite this repository») y los cambios, en [CHANGELOG.md](CHANGELOG.md). Cada cambio corre las pruebas de cálculo y `node tests/pagina.mjs`, que abre la página en Chrome y recorre pestañas, fichas e informe. Los `.js` y `.css` se piden con `?v=` y una huella de su contenido: después de cambiarlos, `node tests/version.cjs --poner` (necesita Node 22, sin instalar nada más).

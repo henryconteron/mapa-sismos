@@ -92,7 +92,7 @@ function empezarModo(modo) {
   Medicion.modo = modo;
   $('map').classList.add('trazando');
   $(modo === 'medir' ? 'btn-medir' : 'btn-coord').classList.add('activo');
-  if (enMovil()) { $('panel').hidden = true; $('toggle-panel').setAttribute('aria-expanded', 'false'); }
+  $('map').scrollIntoView({ block: 'nearest' });
   if (modo === 'medir') {
     borrarMedicion();
     mostrarCaja('<b>Medir</b><br>Toca puntos en el mapa. <button id="med-deshacer">Deshacer</button> <button id="med-terminar">Terminar</button>');

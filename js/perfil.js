@@ -70,6 +70,7 @@ function calcularTodoPerfil() {
 
 // Pide el relieve solo cuando cambian A o B
 function pedirRelieve() {
+  if (Perfil.A && Perfil.B && Perfil.resultado && panelAbierto() !== 'perfil') return; // se pide al abrir la sección
   if (!Perfil.A || !Perfil.B || !Perfil.resultado) {
     Perfil.relieve = null; Perfil.claveRelieve = null;
     return;
@@ -102,7 +103,6 @@ function iniciarTrazo() {
   capaPerfil.clearLayers();
   $('map').classList.add('trazando');
   $('perfil-trazar').classList.add('activo');
-  if (enMovil()) cerrarHoja();
   estado('Perfil: toca el punto A en el mapa.');
   textoPerfil();
 }
@@ -128,7 +128,6 @@ mapa.on('click', (ev) => {
   terminarTrazo();
   estado('Perfil listo. Arrastra A o B para ajustarlo.');
   actualizarPerfil();
-  abrirHoja('perfil');
 });
 
 function borrarPerfil() {
@@ -158,10 +157,6 @@ const recalcularPerfil = () => {
 Ganchos.trasCambio.unshift(recalcularPerfil);
 Ganchos.trasFallas.push(() => { recalcularPerfil(); redibujarHoja(); });
 
-$('btn-perfil').addEventListener('click', () => {
-  abrirHoja('perfil');
-  if (!Perfil.resultado) iniciarTrazo();
-});
 $('perfil-trazar').addEventListener('click', iniciarTrazo);
 $('perfil-borrar').addEventListener('click', borrarPerfil);
 $('perfil-ancho').addEventListener('change', actualizarPerfil);
@@ -249,7 +244,6 @@ $('fallas-tabla').addEventListener('click', (ev) => {
 });
 
 Ganchos.pestañas.fallas = dibujarTablaFallas;
-$('btn-fallas').addEventListener('click', () => abrirHoja('fallas'));
 $('fallas-calcular').addEventListener('click', () => { dibujarTablaFallas(); actualizarURL(); });
 $('fallas-radio').addEventListener('change', () => { dibujarTablaFallas(); actualizarURL(); });
 

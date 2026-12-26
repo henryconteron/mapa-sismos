@@ -7,7 +7,7 @@ async () => {
     ({ id, properties: { time: tiempo, mag, magType: 'mw' }, geometry: { coordinates: [lon, lat, prof] } });
   const json = features => Response.json({ features });
   const set = (id, v) => { if ($(id)) $(id).value = v; };
-  const parametros = () => new URLSearchParams(location.hash.slice(1));
+  const parametros = () => new URLSearchParams(Estado.enlace);
   const peticiones = [];
   $('src-emsc').checked = false;
   set('period', 'custom');
@@ -89,7 +89,7 @@ async () => {
   await cargarSismos();
   abrirHoja('graficos');
   probar('sin b para recientes parciales', !Hoja.puntos.fm.length && /parcial/i.test($('texto-b').textContent));
-  cerrarHoja();
+  abrirPanel('metodologia');
   Estado.parcial = false;
   const esquina = Estado.indice.fallas[0].segs;
   const [lat, lon] = PROY.aGrados(esquina[0], esquina[1]);

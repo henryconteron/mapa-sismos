@@ -123,12 +123,12 @@ document.addEventListener('click', (ev) => {
   elegirPrincipal(e);
 });
 
-function elegirPrincipal(e) {
+function elegirPrincipal(e, enFicha) {
   Replicas.principal = e;
   const v = ventanaGK(e.mag);
   $('rep-radio').value = Math.round(v.radioKm);
   $('rep-dias').value = Math.round(Math.min(v.dias, 3650));
-  abrirHoja('replicas');
+  if (!enFicha) abrirHoja('replicas');
   analizarReplicas();
 }
 
@@ -154,7 +154,6 @@ $('rep-principal').addEventListener('change', (ev) => {
   if (e) elegirPrincipal(e);
 });
 $('rep-analizar').addEventListener('click', () => analizarReplicas());
-$('btn-replicas').addEventListener('click', () => abrirHoja('replicas'));
 
 async function analizarReplicas() {
   const e = Replicas.principal;
@@ -383,7 +382,7 @@ Ganchos.estadoURL.push({ escribir(p) { if (mapa.hasLayer(capaReplicas) && Replic
     try {
       const resp = await fetch(USGS_FDSN + new URLSearchParams({ format: 'geojson', eventid: id }));
       if (!resp.ok) return;
-      elegirPrincipal(eventoUSGS(await resp.json()));
+      elegirPrincipal(eventoUSGS(await resp.json()), true);
     } catch (err) { console.error(err); }
   }, 400));
 })();

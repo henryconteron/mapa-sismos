@@ -32,4 +32,6 @@ jobs:
           python -B -X utf8 tests/regresion.py
           python -B -X utf8 tests/hito2.py
       - name: Página completa en Chrome
-        run: node tests/pagina.mjs
+        run: |
+          node tests/version.cjs
+          node tests/pagina.mjs
