@@ -2,7 +2,7 @@
 
 Lo más reciente va primero. En negrita, lo que puede cambiar un resultado anterior.
 
-## Sin publicar
+## 2026-12-29
 
 - **«Sin sismos» ya no aparece cuando falla la consulta.** La página distingue entre una zona sin sismos, un catálogo que respondió a medias y uno que no respondió.
 - **Tocar un enlace con el mapa ya abierto ahora lo aplica.** Antes no pasaba nada, tampoco en la versión instalada.
