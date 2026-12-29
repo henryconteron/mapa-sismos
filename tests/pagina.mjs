@@ -123,6 +123,19 @@ async function revisar(nombre, ancho, alto, movil) {
     if ((await evaluar("Marco.config().datos.map((k) => Marco.config().fichas[k].estado().hay).join()")) !== antes) fallos.push(nombre + ": la segunda visita no recupera los datos");
     if (!(await evaluar("document.querySelectorAll('.ficha').length"))) fallos.push(nombre + ": la segunda visita sale sin fichas");
   }
+  // Un enlace tocado con el mapa ya abierto se aplica, sigue al cambiar de ficha y «atrás» devuelve a la consulta propia.
+  if (nombre === "escritorio") {
+    const listo = async () => { for (let i = 0; i < 100 && !(await evaluar("!!(document.readyState === 'complete' && typeof Estado !== 'undefined' && Estado.enlace)")); i++) await pausa(100); await pausa(400); };
+    const donde = () => evaluar("document.getElementById('mag-min').value");
+    await evaluar("(() => { const m = document.getElementById('mag-min'); m.value = 3.5; m.dispatchEvent(new Event('input')); m.dispatchEvent(new Event('change')); document.getElementById('reload').click(); })(), 1");
+    for (let i = 0; i < 100 && (await evaluar("document.getElementById('reload').disabled")); i++) await pausa(100);
+    await pausa(600); await evaluar("escribirURL(), 1");
+    const pasos = [await donde()];
+    await evaluar("location.hash = 'v=-1,-78,8&b=topo&p=30&m=5&z=0,300&r=ecuador&f=u', 1"); await pausa(1200); await listo(); pasos.push(await donde());
+    await evaluar("location.hash = '#ficha-ritmo', 1"); await pausa(500); await evaluar("location.reload(), 1"); await pausa(1200); await listo(); pasos.push(await donde());
+    await evaluar("history.go(-2), 1"); await pausa(1200); await listo(); pasos.push(await donde());
+    if (pasos.join("|") !== "3.5|5|5|3.5") fallos.push("el enlace del mapa y la consulta propia se mezclan: " + pasos.join("|"));
+  }
   oyentes.splice(oyentes.indexOf(oir), 1);
   await pedir("Target.closeTarget", { targetId });
 }

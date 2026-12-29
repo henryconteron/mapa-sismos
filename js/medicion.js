@@ -30,15 +30,17 @@ function rumboTexto(az) {
 
 function gms(v, pos, neg) {
   const s = v >= 0 ? pos : neg;
-  const a = Math.abs(v);
-  const g = Math.floor(a), mTot = (a - g) * 60, m = Math.floor(mTot), seg = (mTot - m) * 60;
+  // Redondear en décimas de segundo antes de separar grados y minutos.
+  const decimas = Math.round(Math.abs(v) * 36000);
+  const g = Math.floor(decimas / 36000), m = Math.floor(decimas / 600) % 60, seg = (decimas % 600) / 10;
   return `${g}° ${String(m).padStart(2, '0')}′ ${seg.toFixed(1).padStart(4, '0')}″ ${s}`;
 }
 
 // UTM sobre WGS84 (series de Krüger; error menor a 1 mm dentro de la zona)
 function aUTM(lat, lon, zonaFija) {
   const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996;
-  const zona = zonaFija || Math.floor((lon + 180) / 6) + 1;
+  if (lon < -180 || lon > 180) lon = ((lon + 180) % 360 + 360) % 360 - 180;
+  const zona = zonaFija || Math.min(60, Math.floor((lon + 180) / 6) + 1);
   const lon0 = (zona - 1) * 6 - 180 + 3;
   const n = f / (2 - f);
   const A = a / (1 + n) * (1 + n * n / 4 + n ** 4 / 64);
@@ -107,6 +109,13 @@ function mostrarCaja(html) {
   c.innerHTML = html;
   c.hidden = false;
 }
+
+Ganchos.alBorrar.push(() => {
+  salirDeModo();
+  borrarMedicion();
+  cajaMedicion().textContent = '';
+  cajaMedicion().hidden = true;
+});
 
 function borrarMedicion() {
   Medicion.puntos = [];

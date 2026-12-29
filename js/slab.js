@@ -35,17 +35,24 @@ function dibujarSlab() {
 function profSlab(lat, lon) {
   const g = Slab.datos && Slab.datos.grilla;
   if (!g) return NaN;
-  const fx = (lon - g.lon0) / g.dlon, fy = (lat - g.lat0) / g.dlat;
-  const i = Math.floor(fx), j = Math.floor(fy);
-  if (i < 0 || j < 0 || i >= g.nlon - 1 || j >= g.nlat - 1) return NaN;
-  const v = (ii, jj) => g.prof[jj * g.nlon + ii];
-  const q = [v(i, j), v(i + 1, j), v(i, j + 1), v(i + 1, j + 1)];
-  if (q.some((x) => x === null || !Number.isFinite(x))) {
-    const validos = q.filter((x) => x !== null && Number.isFinite(x));
-    return validos.length >= 3 ? validos.reduce((s, x) => s + x, 0) / validos.length : NaN;
+  // Un nodo exacto puede quedar a unas fracciones de ulp de un índice entero.
+  const ajustar = x => Math.abs(x - Math.round(x)) < 1e-9 ? Math.round(x) : x;
+  const fx = ajustar((lon - g.lon0) / g.dlon), fy = ajustar((lat - g.lat0) / g.dlat);
+  if (!(fx >= 0 && fy >= 0 && fx <= g.nlon - 1 && fy <= g.nlat - 1)) return NaN;
+  const i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j;
+  // En una arista bastan sus dos nodos. Una muestra ausente con peso positivo
+  // interrumpe el perfil en vez de inventar profundidad fuera de la cobertura.
+  let prof = 0;
+  for (let y = 0; y <= 1; y++) {
+    for (let x = 0; x <= 1; x++) {
+      const peso = (x ? tx : 1 - tx) * (y ? ty : 1 - ty);
+      if (!peso) continue;
+      const z = g.prof[(j + y) * g.nlon + i + x];
+      if (!Number.isFinite(z)) return NaN;
+      prof += peso * z;
+    }
   }
-  const tx = fx - i, ty = fy - j;
-  return (q[0] * (1 - tx) + q[1] * tx) * (1 - ty) + (q[2] * (1 - tx) + q[3] * tx) * ty;
+  return prof;
 }
 
 function slabEnPerfil(A, B, longitud, n = 200) {
@@ -66,8 +73,9 @@ Ganchos.popupSismo.push((e) => {
   const d = e.prof - p;
   const rel = Math.abs(d) <= 15
     ? (p <= 60 ? 'cerca del contacto entre las dos placas (posible sismo de interfase)' : 'cerca del techo de la placa subducida')
-    : d > 0 ? 'dentro de la placa subducida' : 'en la placa de arriba (corteza o manto continental)';
-  return `<p class="nota">Slab2: el techo de la placa de Nazca está a ~${Math.round(p)} km aquí; este sismo queda ${Math.abs(Math.round(d))} km ${d >= 0 ? 'más abajo' : 'más arriba'}, ${rel}. Es orientativo: la incertidumbre de Slab2 y de la profundidad del sismo puede ser de 10 km o más.</p>`;
+    : 'fuera de la franja orientativa de ±15 km del modelo';
+  const distancia = Math.abs(d) > 15 && Math.abs(d) < 15.05 ? 'más de 15' : Math.abs(d).toFixed(1);
+  return `<p class="nota">Slab2: el techo de la placa de Nazca está a ~${Math.round(p)} km aquí. Este sismo queda ${distancia} km ${d >= 0 ? 'más abajo' : 'más arriba'}, ${rel}. La diferencia vertical no identifica la placa de origen ni la falla. Tanto el modelo como la profundidad del sismo tienen incertidumbre.</p>`;
 });
 
 enlazarCasilla('lyr-slab', capaSlab, () => { cargarSlab().catch(() => {}); });

@@ -7,12 +7,12 @@ const ZONA_HORARIA = 'America/Guayaquil';
 
 // Clases de profundidad (km) y su color
 const CLASES_PROF = [
-  { max: 15,       color: '#d7191c', etiqueta: '0–15 km (cortical somero)' },
-  { max: 35,       color: '#fd8d3c', etiqueta: '15–35 km' },
-  { max: 70,       color: '#fecc5c', etiqueta: '35–70 km' },
-  { max: 150,      color: '#41ab5d', etiqueta: '70–150 km' },
-  { max: 300,      color: '#2c7fb8', etiqueta: '150–300 km' },
-  { max: Infinity, color: '#6a51a3', etiqueta: '> 300 km' }
+  { max: 15,       color: '#d7191c', etiqueta: 'Menos de 15 km' },
+  { max: 35,       color: '#fd8d3c', etiqueta: '15 a menos de 35 km' },
+  { max: 70,       color: '#fecc5c', etiqueta: '35 a menos de 70 km' },
+  { max: 150,      color: '#41ab5d', etiqueta: '70 a menos de 150 km' },
+  { max: 300,      color: '#2c7fb8', etiqueta: '150 a menos de 300 km' },
+  { max: Infinity, color: '#6a51a3', etiqueta: '300 km o más' }
 ];
 
 function colorProfundidad(km) {

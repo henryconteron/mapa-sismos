@@ -29,7 +29,7 @@ function agregarFallas(indice, geojson, origen) {
     if (!segs.length) continue;
     const props = f.properties || {};
     indice.fallas.push({
-      nombre: props.name || props.nombre || 'Falla sin nombre',
+      nombre: String(props.name || props.nombre || 'Falla sin nombre'),
       props, origen,
       segs: Float64Array.from(segs),
       bbox: [minx, miny, maxx, maxy]
@@ -91,10 +91,13 @@ function calcularPerfil(A, B, semiancho, eventos, indice) {
   // Cruces de la línea del perfil con las trazas de falla
   const cruces = [];
   for (const f of indice.fallas) {
-    const s = f.segs;
+    const s = f.segs, posiciones = new Set();
     for (let i = 0; i < s.length; i += 4) {
       const t = interseccion(ax, ay, bx, by, s[i], s[i + 1], s[i + 2], s[i + 3]);
-      if (t !== null) cruces.push({ nombre: f.nombre, along: t * L });
+      // Dos segmentos consecutivos pueden compartir el mismo punto de cruce.
+      if (t === null || posiciones.has(t.toFixed(12))) continue;
+      posiciones.add(t.toFixed(12));
+      cruces.push({ nombre: f.nombre, along: t * L });
     }
   }
   // Polígono de la franja en coordenadas geográficas, para dibujarlo en el mapa
@@ -117,8 +120,12 @@ function interseccion(p1x, p1y, p2x, p2y, q1x, q1y, q2x, q2y) {
 // ---------- Frecuencia-magnitud ----------
 // Mc por máxima curvatura (+0.2, Woessner y Wiemer 2005), b por máxima verosimilitud con corrección por
 // intervalo de magnitud (Aki 1965; Utsu 1965) y su error estándar según Shi y Bolt (1982)
+function claseMagnitud(v, dM = 0.1) {
+  return Math.round(v / dM) * dM;
+}
+
 function estadisticaFM(mags, dM = 0.1) {
-  const m = mags.filter(Number.isFinite).map((v) => Math.round(v / dM) * dM);
+  const m = mags.filter(Number.isFinite).map((v) => claseMagnitud(v, dM));
   if (m.length < 2) return null;
   const hist = new Map();
   for (const v of m) {

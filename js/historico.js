@@ -22,10 +22,17 @@ async function cargarHistoricos() {
   Historico.solicitud = solicitud;
   const zona = zonaActual();
   Historico.consulta = null;
-  const magMin = Math.max(4.5, Number($('hist-mag').value) || 5);
+  const magMin = $('hist-mag').valueAsNumber;
   Historico.cargando = true;
   Historico.eventos = [];
   Historico.cargados = false;
+  if (!Number.isFinite(magMin) || !$('hist-mag').validity.valid) {
+    Historico.cargando = false;
+    informar('estado-hist', 'Revisa la magnitud histórica. Usa un valor de 4.5 a 8 en décimas.', true);
+    actualizarRangoTiempo();
+    avisarCambio();
+    return;
+  }
   avisarCambio();
   informar('estado-hist', 'Leyendo el catálogo ISC-GEM…');
   try {
@@ -43,6 +50,8 @@ async function cargarHistoricos() {
     avisarCambio();
   } catch (err) {
     if (Historico.solicitud !== solicitud) return;
+    Historico.cargando = false;
+    avisarCambio();
     console.error(err);
     informar('estado-hist', 'No pude leer el catálogo ISC-GEM. Revisa la conexión e inténtalo otra vez.', true);
   } finally {
@@ -118,13 +127,13 @@ function aplicarTiempo() {
   Estado.hasta = (v >= 1000 || !Number.isFinite(Tiempo.t0)) ? Infinity : Tiempo.t0 + (Tiempo.t1 - Tiempo.t0) * v / 1000;
   dibujarSismos();
   avisarCambio();
+  if (!Tiempo.reloj) actualizarURL();
   textoTiempo();
 }
 
 function pedirTiempo() {
   if (Tiempo.pendiente) return;
-  Tiempo.pendiente = true;
-  requestAnimationFrame(() => { Tiempo.pendiente = false; aplicarTiempo(); });
+  Tiempo.pendiente = requestAnimationFrame(() => { Tiempo.pendiente = false; aplicarTiempo(); });
 }
 
 function detener() {
@@ -159,19 +168,33 @@ Ganchos.trasCambio.push(() => {
   }
 });
 
+let inicioHistorico;
+Ganchos.alBorrar.push(() => {
+  clearTimeout(inicioHistorico);
+  detener();
+  if (Tiempo.pendiente) cancelAnimationFrame(Tiempo.pendiente);
+  Tiempo.pendiente = false;
+  $('tiempo').value = 1000;
+  if (mapa.hasLayer(capaHist)) mapa.removeLayer(capaHist);
+  invalidarHistorico();
+});
+
 // ---------- Enlace ----------
 Ganchos.estadoURL.push({
   escribir(p) {
+    if (Number.isFinite(Estado.hasta)) p.set('hasta', String(Math.floor(Estado.hasta)));
     if ($('lyr-hist').checked) p.set('h', '1');
     if ($('hist-mag').value !== '5') p.set('hm', $('hist-mag').value);
   }
 });
 
 (function leerURLHistorico() {
+  const hasta = Number(PARAMS.get('hasta'));
+  if (PARAMS.get('hasta') && Number.isSafeInteger(hasta) && Number.isFinite(+new Date(hasta))) Estado.hasta = hasta;
   if (PARAMS.has('hm')) $('hist-mag').value = PARAMS.get('hm');
   if (PARAMS.get('h') === '1') {
     $('lyr-hist').checked = true;
     capaHist.addTo(mapa);
-    document.addEventListener('DOMContentLoaded', () => setTimeout(cargarHistoricos, 300));
+    document.addEventListener('DOMContentLoaded', () => { inicioHistorico = setTimeout(cargarHistoricos, 300); });
   }
 })();

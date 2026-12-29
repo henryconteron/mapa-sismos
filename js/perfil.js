@@ -4,9 +4,22 @@
 const Perfil = { A: null, B: null, trazando: false, resultado: null, relieve: null, claveRelieve: null };
 const capaPerfil = L.layerGroup().addTo(mapa);
 
+let ultimoAncho = 20;
+let avisoAncho = '';
+let avisoTrazo = '';
+function anchoValido(w) { return Number.isInteger(w) && w >= 1 && w <= 200; }
 function anchoPerfil() {
-  const w = Number($('perfil-ancho').value);
-  return Number.isFinite(w) ? Math.min(200, Math.max(1, w)) : 20;
+  const w = $('perfil-ancho').valueAsNumber;
+  return anchoValido(w) ? w : ultimoAncho;
+}
+function confirmarAncho(w) {
+  if (anchoValido(w)) {
+    ultimoAncho = w;
+    avisoAncho = '';
+  } else {
+    avisoAncho = `Usa un ancho entero de 1 a 200 km por lado. Se conservan ${ultimoAncho} km.`;
+  }
+  $('perfil-ancho').value = ultimoAncho;
 }
 
 function eventosParaPerfil() {
@@ -14,8 +27,28 @@ function eventosParaPerfil() {
     $('perfil-hist').checked ? Ganchos.conjuntos.historicos() : []);
 }
 
-Ganchos.avisosFM.perfil = () => Ganchos.avisosFM.recientes() ||
-  ($('perfil-hist').checked && Ganchos.avisosFM.historicos());
+function estadoCatalogosPerfil() {
+  const rec = mapa.hasLayer(capaSismos);
+  const hist = $('perfil-hist').checked && mapa.hasLayer(capaHist);
+  const avisos = [];
+  if (rec) {
+    const { aviso } = estadoProximidad();
+    if (aviso) avisos.push(aviso);
+  }
+  if (hist) {
+    if (!Historico.consulta) avisos.push(Historico.cargando ? 'Consultando históricos…' : 'Total histórico desconocido.');
+    else if (Historico.consulta.avisos?.length) avisos.push('Catálogo histórico parcial.');
+  }
+  if (!rec && !hist) avisos.push('La capa de sismos recientes está oculta. No hay otra capa sísmica incluida.');
+  const incompleto = (rec && (!Estado.filtros || Estado.parcial)) ||
+    (hist && (!Historico.consulta || Historico.consulta.avisos?.length > 0));
+  return { aviso: avisos.join(' '), incompleto, activo: rec || hist };
+}
+
+Ganchos.avisosFM.perfil = () => {
+  const estado = estadoCatalogosPerfil();
+  return estado.incompleto ? estado.aviso + ' Se omite el ajuste de frecuencia y magnitud.' : '';
+};
 
 function marcaAB(letra, ll) {
   const m = L.marker(ll, {
@@ -45,13 +78,19 @@ function dibujarPerfilEnMapa() {
 function textoPerfil() {
   const r = Perfil.resultado;
   if (!r) {
-    $('perfil-texto').textContent = Perfil.trazando
+    const pista = Perfil.trazando
       ? (Perfil.A ? 'Ahora toca el punto B.' : 'Toca el punto A en el mapa.')
       : 'Toca "Trazar en el mapa" y luego dos puntos (A y B). Puedes arrastrarlos después.';
+    $('perfil-texto').textContent = [avisoTrazo, avisoAncho, pista].filter(Boolean).join(' ');
     return;
   }
-  const nombres = [...new Set(r.cruces.sort((a, b) => a.along - b.along).map((c) => c.nombre))];
-  let t = `Perfil de ${r.longitud.toFixed(0)} km con ${plural(r.dentro.length, 'sismo', 'sismos')} a ±${r.semiancho} km de la línea.`;
+  const nombres = r.cruces.slice().sort((a, b) => a.along - b.along)
+    .map(c => c.nombre + ' (km ' + c.along.toFixed(1) + ')');
+  const { aviso, activo, incompleto } = estadoCatalogosPerfil();
+  const cantidad = !activo || (incompleto && !r.dentro.length) ? ''
+    : ' con ' + plural(r.dentro.length, 'sismo', 'sismos') + (incompleto ? ' en los datos disponibles' : '');
+  let t = [avisoAncho, aviso, `Perfil de ${r.longitud.toFixed(0)} km${cantidad} a ±${r.semiancho} km de la línea.`]
+    .filter(Boolean).join(' ');
   t += nombres.length ? ` Cruza en superficie: ${nombres.join(', ')}.` : ' No cruza trazas de falla cargadas.';
   if (r.volcanes && r.volcanes.length) t += ` Volcanes en la franja: ${[...r.volcanes].sort((p, q) => p.along - q.along).map((p) => p.v.nombre).join(', ')}.`;
   t += ' Las profundidades de catálogos globales pueden tener errores de varios km, sobre todo en sismos pequeños.';
@@ -75,7 +114,7 @@ function pedirRelieve() {
     Perfil.relieve = null; Perfil.claveRelieve = null;
     return;
   }
-  const clave = [Perfil.A.lat, Perfil.A.lon, Perfil.B.lat, Perfil.B.lon].map((v) => v.toFixed(4)).join(',');
+  const clave = [Perfil.A.lat, Perfil.A.lon, Perfil.B.lat, Perfil.B.lon].join(',');
   if (clave === Perfil.claveRelieve && Perfil.relieve && Perfil.relieve.estado !== 'error') return;
   Perfil.claveRelieve = clave;
   Perfil.relieve = { estado: 'cargando' };
@@ -97,6 +136,7 @@ function actualizarPerfil() {
 }
 
 function iniciarTrazo() {
+  avisoTrazo = '';
   Perfil.trazando = true;
   Perfil.A = Perfil.B = null;
   Perfil.resultado = null;
@@ -104,7 +144,8 @@ function iniciarTrazo() {
   $('map').classList.add('trazando');
   $('perfil-trazar').classList.add('activo');
   estado('Perfil: toca el punto A en el mapa.');
-  textoPerfil();
+  actualizarPerfil();
+  escribirURL();
 }
 
 function terminarTrazo() {
@@ -131,6 +172,8 @@ mapa.on('click', (ev) => {
 });
 
 function borrarPerfil() {
+  avisoTrazo = '';
+  avisoAncho = '';
   terminarTrazo();
   Perfil.A = Perfil.B = null;
   Perfil.resultado = null;
@@ -159,12 +202,27 @@ Ganchos.trasFallas.push(() => { recalcularPerfil(); redibujarHoja(); });
 
 $('perfil-trazar').addEventListener('click', iniciarTrazo);
 $('perfil-borrar').addEventListener('click', borrarPerfil);
-$('perfil-ancho').addEventListener('change', actualizarPerfil);
+$('perfil-ancho').addEventListener('change', () => {
+  confirmarAncho($('perfil-ancho').valueAsNumber);
+  actualizarPerfil();
+});
 
 // ---------- Cercanía a fallas ----------
+let ultimoRadio = 10;
+let avisoRadio = '';
+function radioValido(r) { return Number.isInteger(r) && r >= 1 && r <= 100; }
 function radioFallas() {
-  const r = Number($('fallas-radio').value);
-  return Number.isFinite(r) ? Math.min(100, Math.max(1, r)) : 10;
+  const valor = $('fallas-radio').valueAsNumber;
+  return radioValido(valor) ? valor : ultimoRadio;
+}
+function confirmarRadio(valor) {
+  if (radioValido(valor)) {
+    ultimoRadio = valor;
+    avisoRadio = '';
+  } else {
+    avisoRadio = `Usa una distancia entera de 1 a 100 km. Se conserva el valor de ${ultimoRadio} km.`;
+  }
+  $('fallas-radio').value = ultimoRadio;
 }
 
 function sismosCercaDeFalla(entrada, eventos, radio) {
@@ -201,9 +259,13 @@ Ganchos.popupSismo.push((e) => {
 
 Ganchos.popupFalla.push((entrada) => {
   const r = radioFallas();
+  const estado = estadoProximidad();
+  const nota = estado.aviso ? `<p class="nota">${escaparHTML(estado.aviso)}</p>` : '';
+  if (!estado.disponible) return nota;
   const lista = sismosCercaDeFalla(entrada, Ganchos.conjuntos.recientes(), r);
-  if (!lista.length) return `<p class="nota">Ningún sismo reciente cargado tiene su epicentro a ≤ ${r} km de esta traza.</p>`;
-  return `<p class="nota">${plural(lista.length, 'sismo reciente', 'sismos recientes')} con epicentro a ≤ ${r} km de esta traza (M máx ${fmt(magMax(lista))}). ${NOTA_CERCANIA}</p>`;
+  if (!lista.length && Estado.parcial) return nota + `<p class="nota">Sin registros visibles a ≤ ${r} km de esta traza.</p>`;
+  if (!lista.length) return nota + `<p class="nota">Ningún sismo reciente cargado tiene su epicentro a ≤ ${r} km de esta traza.</p>`;
+  return nota + `<p class="nota">${plural(lista.length, 'sismo reciente', 'sismos recientes')} con epicentro a ≤ ${r} km de esta traza (M máx ${fmt(magMax(lista))}). ${NOTA_CERCANIA}</p>`;
 });
 
 let resaltada = null;
@@ -223,10 +285,20 @@ let filasFallas = [];
 function dibujarTablaFallas() {
   const r = radioFallas();
   if (!Estado.indice.fallas.length) { $('fallas-tabla').innerHTML = '<p class="hint">Las trazas de falla aún no se cargan.</p>'; return; }
+  const estado = estadoProximidad();
+  const nota = [avisoRadio, estado.aviso].filter(Boolean)
+    .map(t => `<p class="hint">${escaparHTML(t)}</p>`).join('');
+  if (!estado.disponible) {
+    filasFallas = [];
+    $('fallas-tabla').innerHTML = nota;
+    return;
+  }
   const conteo = conteoPorFalla(Estado.indice, Ganchos.conjuntos.recientes(), r);
   filasFallas = conteo.slice(0, 30);
   if (!filasFallas.length) {
-    $('fallas-tabla').innerHTML = `<p class="hint">Ningún sismo reciente cargado cae a ≤ ${r} km de una traza.</p>`;
+    $('fallas-tabla').innerHTML = nota + (Estado.parcial
+      ? `<p class="hint">Sin registros visibles a ≤ ${r} km de una traza.</p>`
+      : `<p class="hint">Ningún sismo reciente cargado cae a ≤ ${r} km de una traza.</p>`);
     return;
   }
   const filas = filasFallas.map((c, i) => {
@@ -235,7 +307,7 @@ function dibujarTablaFallas() {
       `<td class="num">${fmt(magMax(c.eventos))}</td><td class="num">${fmt(mediana(c.eventos.map((e) => e.prof)), 0)}</td>` +
       `<td><button data-i="${i}">Ver</button></td></tr>`;
   }).join('');
-  $('fallas-tabla').innerHTML = `<table class="tabla-fallas"><thead><tr><th>Traza</th><th>Sismos</th><th>M máx</th><th>Prof. mediana (km)</th><th></th></tr></thead><tbody>${filas}</tbody></table>` +
+  $('fallas-tabla').innerHTML = nota + `<table class="tabla-fallas"><thead><tr><th>Traza</th><th>Sismos</th><th>M máx</th><th>Prof. mediana (km)</th><th></th></tr></thead><tbody>${filas}</tbody></table>` +
     (conteo.length > filasFallas.length ? `<p class="hint">Se muestran 30 de ${conteo.length} trazas.</p>` : '');
 }
 $('fallas-tabla').addEventListener('click', (ev) => {
@@ -244,15 +316,27 @@ $('fallas-tabla').addEventListener('click', (ev) => {
 });
 
 Ganchos.pestañas.fallas = dibujarTablaFallas;
-$('fallas-calcular').addEventListener('click', () => { dibujarTablaFallas(); actualizarURL(); });
-$('fallas-radio').addEventListener('change', () => { dibujarTablaFallas(); actualizarURL(); });
+function actualizarRadio() {
+  dibujarTablaFallas();
+  refrescarProximidad();
+  actualizarURL();
+}
+$('fallas-calcular').addEventListener('click', () => {
+  const valor = $('fallas-radio').valueAsNumber;
+  if (valor !== ultimoRadio) confirmarRadio(valor);
+  actualizarRadio();
+});
+$('fallas-radio').addEventListener('change', () => {
+  confirmarRadio($('fallas-radio').valueAsNumber);
+  actualizarRadio();
+});
 
 // ---------- Enlace ----------
 Ganchos.estadoURL.push({
   escribir(p) {
     if (!$('perfil-hist').checked) p.set('ph', '0');
     if (Perfil.A && Perfil.B) {
-      p.set('pf', [Perfil.A.lat, Perfil.A.lon, Perfil.B.lat, Perfil.B.lon].map((v) => v.toFixed(4)).join(',') + ',' + anchoPerfil());
+      p.set('pf', [Perfil.A.lat, Perfil.A.lon, Perfil.B.lat, Perfil.B.lon].join(',') + ',' + anchoPerfil());
     }
     if (radioFallas() !== 10) p.set('fr', radioFallas());
   }
@@ -260,13 +344,20 @@ Ganchos.estadoURL.push({
 
 (function leerURLPerfil() {
   $('perfil-hist').checked = PARAMS.get('ph') !== '0';
-  const v = (PARAMS.get('pf') || '').split(',').map(Number);
-  if (v.length >= 4 && v.slice(0, 4).every(Number.isFinite)) {
-    Perfil.A = { lat: v[0], lon: v[1] };
-    Perfil.B = { lat: v[2], lon: v[3] };
-    if (Number.isFinite(v[4])) $('perfil-ancho').value = v[4];
-    dibujarPerfilEnMapa();
+  const v = (PARAMS.get('pf') || '').split(',').map(numero);
+  if (PARAMS.has('pf')) {
+    const valido = (v.length === 4 || v.length === 5) &&
+      v.slice(0, 4).every((x, i) => Number.isFinite(x) && Math.abs(x) <= (i % 2 ? 180 : 90));
+    const A = { lat: v[0], lon: v[1] }, B = { lat: v[2], lon: v[3] };
+    if (valido && calcularPerfil(A, B, 20, [], { fallas: [] })) {
+      Perfil.A = A;
+      Perfil.B = B;
+      if (v.length === 5) confirmarAncho(v[4]);
+      dibujarPerfilEnMapa();
+    } else {
+      avisoTrazo = 'El perfil del enlace necesita dos coordenadas válidas y separadas.';
+    }
   }
-  const fr = Number(PARAMS.get('fr'));
-  if (PARAMS.has('fr') && Number.isFinite(fr)) $('fallas-radio').value = fr;
+  const fr = numero(PARAMS.get('fr'));
+  if (PARAMS.has('fr')) confirmarRadio(fr);
 })();

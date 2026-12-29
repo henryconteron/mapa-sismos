@@ -61,7 +61,7 @@
   function aviso(t) { var a = $("m-aviso"); a.textContent = t; a.hidden = !t; clearTimeout(a._t); if (t) a._t = setTimeout(function () { a.hidden = true; }, 4500); }
   function irA(cual, ancla, sinPaso) {
     var igual = vista === cual && cual !== "ficha"; vista = cual; document.body.dataset.vista = cual;
-    if (!sinPaso) { if (igual || location.hash === "#" + ancla) history.replaceState(history.state, "", "#" + ancla); else history.pushState(null, "", "#" + ancla); window.scrollTo(0, 0); }
+    if (!sinPaso) { if (igual || location.hash === "#" + ancla) history.replaceState(history.state, "", "#" + ancla); else history.pushState(history.state, "", "#" + ancla); window.scrollTo(0, 0); }
     if (cual === "inicio") inicio();
   }
   function esPanel(id) { return C.paneles.indexOf(id) >= 0; }
@@ -72,7 +72,10 @@
     avisoEjemplo();
   }
   function ruta() {
-    var h = decodeURIComponent(location.hash.slice(1)).split("?")[0]; if (C.antes && C.antes[h]) h = C.antes[h];
+    var h;
+    try { h = decodeURIComponent(location.hash.slice(1)).split("?")[0]; }
+    catch (e) { h = "inicio"; }
+    if (C.antes && C.antes[h]) h = C.antes[h];
     if (h.indexOf("ficha-") === 0 && C.fichas[h.slice(6)]) abrir(h.slice(6), true);
     else if (h === "informe") informe(true);
     else if (esPanel(h)) C.abrirPanel(h, true);
@@ -99,7 +102,7 @@
   }
   function estudio() { var o = {}; C.estudio.forEach(function (z) { o[z[0]] = $("e-" + z[0]).value.trim(); }); return o; }
   function guardarEstudio() { if (!guardar) return; try { var o = estudio(); if (Object.keys(o).some(function (k) { return o[k]; })) localStorage.setItem(C.clave + "-estudio", JSON.stringify(o)); else localStorage.removeItem(C.clave + "-estudio"); } catch (e) { /* sin almacenamiento */ } }
-  function borrar() { C.estudio.forEach(function (z) { $("e-" + z[0]).value = ""; }); try { localStorage.removeItem(C.clave + "-estudio"); } catch (e) { /* sin almacenamiento */ } if (vista !== "detalle") irA("inicio", "inicio"); refrescar(); }
+  function borrar() { clearTimeout(espera); cancelAnimationFrame(cuadro); cuadro = 0; C.estudio.forEach(function (z) { $("e-" + z[0]).value = ""; }); try { localStorage.removeItem(C.clave + "-estudio"); } catch (e) { /* sin almacenamiento */ } if (vista !== "detalle") irA("inicio", "inicio"); refrescar(); }
 
   // ---------------------------------------------------------------- ficha abierta
   function abrir(k, sinPaso) {

@@ -2,7 +2,7 @@
 // Modo sin conexión: guarda la aplicación, las fallas y las zonas del mapa que ya se vieron.
 
 // Las páginas del mismo dominio comparten el almacén de cachés: al activar solo se borran las versiones de esta.
-const VERSION = 'mapa-sismos-v8';
+const VERSION = 'mapa-sismos-v9';
 const TESELAS = 'mapa-sismos-teselas-v1';
 const MAX_TESELAS = 800;
 

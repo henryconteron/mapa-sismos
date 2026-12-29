@@ -2,6 +2,23 @@
 
 Lo más reciente va primero. En negrita, lo que puede cambiar un resultado anterior.
 
+## Sin publicar
+
+- **«Sin sismos» ya no aparece cuando falla la consulta.** La página distingue entre una zona sin sismos, un catálogo que respondió a medias y uno que no respondió.
+- **Tocar un enlace con el mapa ya abierto ahora lo aplica.** Antes no pasaba nada, tampoco en la versión instalada.
+- **El ritmo se calcula solo con el tiempo consultado.** Si mueves la línea de tiempo, el intervalo entre sismos se ajusta.
+- El sismo mayor y la tabla de mayores salen de los sismos recientes que se ven, sin mezclar los históricos.
+- Cada traza de falla se cuenta por separado y lleva su código del catálogo. Antes se sumaban las que tenían el mismo nombre.
+- La comparación con Slab2 da solo la distancia al techo modelado de la placa. Ya no dice en qué placa ocurrió el sismo.
+- La ventana del mecanismo distingue la magnitud y la profundidad del sismo de las del tensor. Corregido el plano auxiliar casi horizontal.
+- Un CSV de mecanismos con unidades desconocidas, columnas repetidas o fechas ilegibles se rechaza y dice en qué fila.
+- El sismo principal de las réplicas se conserva al compartir, y una ventana con valores fuera de rango no se calcula.
+- «Borrar datos» quita también la ubicación, las mediciones y las capas importadas.
+- Si consultas en dos pestañas a la vez, se guarda la búsqueda más reciente.
+- Los CSV protegen los textos que una hoja de cálculo leería como fórmula.
+- Las pestañas se recorren con las flechas del teclado.
+- Con el mismo catálogo, Mc, b y el ajuste de Omori dan lo mismo que antes.
+
 ## 2026-12-25
 
 - Inicio con cinco fichas (los sismos, la falla cercana, la hondura, el ritmo y las réplicas), cada una con un dibujo que sale de los datos. Las secciones completas siguen el mismo orden y color.

@@ -61,7 +61,7 @@ function contenidoLeyenda() {
   }
   if (typeof capaSlab !== 'undefined' && activa(capaSlab)) {
     partes.push('<h4>Placa de Nazca (Slab2)</h4><p class="sub">Curvas de profundidad del techo; color según profundidad</p><ul>' +
-      fila(lineaSVG(colorProfundidad(100), 2.2), 'Cada 50 km') + fila(lineaSVG(colorProfundidad(100), 1.2, true), 'Intermedias') + '</ul>');
+      fila(lineaSVG(colorProfundidad(100), 2.2), 'Cada 100 km') + fila(lineaSVG(colorProfundidad(100), 1.2, true), 'Intermedias') + '</ul>');
   }
   if (typeof capaGeo !== 'undefined' && mapa.hasLayer(capaGeo)) {
     partes.push('<p class="sub">Geología: toca el mapa para ver la unidad, su litología y edad (escala regional).</p>');

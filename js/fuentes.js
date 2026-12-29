@@ -165,16 +165,15 @@ async function cargarHistorico(zona, magMin) {
       return [];
     }
     if (r.value.length >= TOPE_CATALOGO) avisos.push('tope del catálogo ' + nombre);
-    return r.value;
+    return r.value.map(e => eventoUSGS(e, 'ISC-GEM ' + nombre + ' (vía USGS)'));
   });
   const vistos = new Set();
   const salida = [];
   let descartados = 0;
-  for (const e of catalogos.flat()) {
-    if (vistos.has(e.id)) continue;
-    const evento = eventoUSGS(e, 'ISC-GEM (vía USGS)');
+  for (const evento of catalogos.flat()) {
+    if (evento.id && vistos.has(evento.id)) continue;
     if (!eventoValido(evento, zona, magMin)) { descartados++; continue; }
-    vistos.add(e.id);
+    vistos.add(evento.id);
     salida.push(evento);
   }
   if (descartados) avisos.push(descartados + ' registros descartados');
@@ -183,20 +182,24 @@ async function cargarHistorico(zona, magMin) {
 
 // ---------- Mecanismos focales del USGS ----------
 function numero(v) {
-  const n = parseFloat(v);
+  if (typeof v !== 'number' && (typeof v !== 'string' ||
+      !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(v.trim()))) return undefined;
+  const n = Number(v);
   return Number.isFinite(n) ? n : undefined;
 }
 
 function leerProductoTM(prod) {
   const p = prod.properties || {};
   const tensor = ['mrr', 'mtt', 'mpp', 'mrt', 'mrp', 'mtp'].map((k) => numero(p['tensor-' + k]));
-  const plano = (n) => ({
-    rumbo: numero(p[`nodal-plane-${n}-strike`]),
-    buz: numero(p[`nodal-plane-${n}-dip`]),
-    desliz: numero(p[`nodal-plane-${n}-rake`] ?? p[`nodal-plane-${n}-slip`])
-  });
+  function plano(n) {
+    const rumbo = numero(p[`nodal-plane-${n}-strike`]);
+    const buz = numero(p[`nodal-plane-${n}-dip`]);
+    const desliz = numero(p[`nodal-plane-${n}-rake`] ?? p[`nodal-plane-${n}-slip`]);
+    if (![rumbo, buz, desliz].every(Number.isFinite) || buz < 0 || buz > 90) return null;
+    return { rumbo, buz, desliz };
+  }
   return {
-    tensor: tensor.every((v) => v !== undefined) ? tensor : null,
+    tensor: tensor.every(Number.isFinite) && tensor.some(v => v !== 0) ? tensor : null,
     plano1: plano(1),
     plano2: plano(2),
     fuenteTM: p['beachball-source'] || prod.source,
@@ -215,7 +218,13 @@ async function cargarMecanismosUSGS(zona, opciones, alAvanzar) {
     producttype: 'moment-tensor',
     orderby: 'time', limit: opciones.max
   });
-  const eventos = feats.map((e) => eventoUSGS(e)).filter(e => eventoValido(e, zona, opciones.magMin));
+  const inicio = Date.parse(opciones.desde), fin = Date.now(), vistos = new Set();
+  const eventos = feats.map(e => eventoUSGS(e)).filter(e => {
+    if (!eventoValido(e, zona, opciones.magMin) || e.tiempo < inicio || e.tiempo > fin) return false;
+    if (e.id && vistos.has(e.id)) return false;
+    if (e.id) vistos.add(e.id);
+    return true;
+  });
   const salida = [];
   const lote = 6;
   for (let i = 0; i < eventos.length; i += lote) {
@@ -227,10 +236,10 @@ async function cargarMecanismosUSGS(zona, opciones, alAvanzar) {
       if (!prods || !prods.length) return;
       const preferido = [...prods].sort((a, b) => (b.preferredWeight || 0) - (a.preferredWeight || 0))[0];
       const tm = leerProductoTM(preferido);
-      if (!tm.tensor && ![tm.plano1.rumbo, tm.plano1.buz, tm.plano1.desliz].every(Number.isFinite)) return;
+      if (!tm.tensor && !tm.plano1) return;
       salida.push({ ...parte[k], ...tm });
     });
     if (alAvanzar) alAvanzar(Math.min(i + lote, eventos.length), eventos.length);
   }
-  return { lista: salida, omitidos: feats.length - salida.length, tope: eventos.length >= opciones.max };
+  return { lista: salida, omitidos: feats.length - salida.length, tope: feats.length >= opciones.max };
 }

@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="preload" href="vendor/letras/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/estilo.css?v=6da2a622">
+  <link rel="stylesheet" href="css/estilo.css?v=62516e3b">
 </head>
 <body data-vista="inicio">
   <header class="cabecera">
@@ -34,18 +34,18 @@
   </header>
   <nav class="pestanas" role="tablist" aria-label="Secciones completas">
     <div class="contenedor">
-      <button role="tab" id="tab-mapa-sismos" aria-controls="mapa-sismos" data-panel="mapa-sismos" class="activa" aria-selected="true">Los sismos</button>
-      <button role="tab" id="tab-fallas" aria-controls="fallas" data-panel="fallas" aria-selected="false">La falla cercana</button>
-      <button role="tab" id="tab-perfil" aria-controls="perfil" data-panel="perfil" aria-selected="false">La hondura</button>
-      <button role="tab" id="tab-graficos" aria-controls="graficos" data-panel="graficos" aria-selected="false">El ritmo</button>
-      <button role="tab" id="tab-replicas" aria-controls="replicas" data-panel="replicas" aria-selected="false">Las réplicas</button>
-      <button role="tab" id="tab-metodologia" aria-controls="metodologia" data-panel="metodologia" aria-selected="false">Cómo se calcula</button>
+      <button role="tab" tabindex="0" id="tab-mapa-sismos" aria-controls="mapa-sismos" data-panel="mapa-sismos" class="activa" aria-selected="true">Los sismos</button>
+      <button role="tab" tabindex="-1" id="tab-fallas" aria-controls="fallas" data-panel="fallas" aria-selected="false">La falla cercana</button>
+      <button role="tab" tabindex="-1" id="tab-perfil" aria-controls="perfil" data-panel="perfil" aria-selected="false">La hondura</button>
+      <button role="tab" tabindex="-1" id="tab-graficos" aria-controls="graficos" data-panel="graficos" aria-selected="false">El ritmo</button>
+      <button role="tab" tabindex="-1" id="tab-replicas" aria-controls="replicas" data-panel="replicas" aria-selected="false">Las réplicas</button>
+      <button role="tab" tabindex="-1" id="tab-metodologia" aria-controls="metodologia" data-panel="metodologia" aria-selected="false">Cómo se calcula</button>
     </div>
   </nav>
   <main class="contenedor">
 
     <!-- ================= LOS SISMOS ================= -->
-    <section id="mapa-sismos" class="panel activo" role="tabpanel">
+    <section id="mapa-sismos" class="panel activo" role="tabpanel" tabindex="0" aria-labelledby="tab-mapa-sismos">
       <div class="dos-col">
         <div class="col-datos">
           <div class="tarjeta">
@@ -116,7 +116,7 @@
         <label>M mín <input type="number" id="hist-mag" value="5" min="4.5" max="8" step="0.1"></label>
         <label class="check-abajo"><input type="checkbox" id="lyr-hist"> Mostrar</label>
       </div>
-      <p class="hint">Catálogo ISC-GEM (desde 1904) servido por el USGS, que puede ir algunos años detrás de la última versión del ISC. Magnitudes Mw, medidas directamente o estimadas desde Ms y mb; el umbral de magnitud del catálogo es más alto en las primeras décadas. Se dibuja con borde punteado.</p>
+      <p class="hint">Catálogo ISC-GEM (desde 1904) servido por el USGS, que puede ir algunos años detrás de la última versión del ISC. Predomina Mw. Comprueba el tipo de magnitud de cada evento, también hay valores mB. El umbral de magnitud del catálogo es más alto en las primeras décadas. Se dibuja con borde punteado.</p>
 
       <h3>Mecanismos focales</h3>
       <div class="row">
@@ -137,7 +137,7 @@
         <button type="button" class="boton suave mini" id="btn-coord">Coordenadas</button>
       </div>
       <div id="privacidad-gps" class="hint" hidden>
-        El enlace omite el centro tras usar el GPS. Los extremos del perfil se comparten si hay un trazado.
+        El enlace omite el centro tras usar el GPS. Si trazaste un perfil, el enlace incluye las coordenadas completas de A y B. Borra el perfil antes de compartir si son sensibles.
         <label><input type="checkbox" id="compartir-centro"> Incluir el centro solo en la próxima copia
           <span id="vista-centro"></span></label>
       </div>
@@ -165,7 +165,7 @@
     </section>
 
     <!-- ================= LA FALLA CERCANA ================= -->
-    <section id="fallas" class="panel" role="tabpanel">
+    <section id="fallas" class="panel" role="tabpanel" tabindex="0" aria-labelledby="tab-fallas">
       <div class="dos-col">
         <div class="col-datos">
           <div class="tarjeta">
@@ -185,7 +185,7 @@
     </section>
 
     <!-- ================= LA HONDURA ================= -->
-    <section id="perfil" class="panel" role="tabpanel">
+    <section id="perfil" class="panel" role="tabpanel" tabindex="0" aria-labelledby="tab-perfil">
       <div class="dos-col">
         <div class="col-datos">
           <div class="tarjeta">
@@ -208,7 +208,7 @@
     </section>
 
     <!-- ================= EL RITMO ================= -->
-    <section id="graficos" class="panel" role="tabpanel">
+    <section id="graficos" class="panel" role="tabpanel" tabindex="0" aria-labelledby="tab-graficos">
           <div class="tarjeta">
             <h2>Gráficos</h2>
       <label class="campo-linea">Datos
@@ -229,7 +229,7 @@
     </section>
 
     <!-- ================= LAS RÉPLICAS ================= -->
-    <section id="replicas" class="panel" role="tabpanel">
+    <section id="replicas" class="panel" role="tabpanel" tabindex="0" aria-labelledby="tab-replicas">
       <div class="dos-col">
         <div class="col-datos">
           <div class="tarjeta">
@@ -255,7 +255,7 @@
     </section>
 
     <!-- ================= CÓMO SE CALCULA ================= -->
-    <section id="metodologia" class="panel texto" role="tabpanel">
+    <section id="metodologia" class="panel texto" role="tabpanel" tabindex="0" aria-labelledby="tab-metodologia">
       <div class="tarjeta" id="metodo"></div>
     </section>
   </main>
@@ -267,26 +267,26 @@
 
   <script src="vendor/leaflet/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="js/contorno.js?v=6da2a622"></script>
-  <script src="js/util.js?v=6da2a622"></script>
-  <script src="js/fuentes.js?v=6da2a622"></script>
-  <script src="js/beachball.js?v=6da2a622"></script>
-  <script src="js/analisis.js?v=6da2a622"></script>
-  <script src="js/graficos.js?v=6da2a622"></script>
-  <script src="js/marco.js?v=6da2a622"></script>
-  <script src="js/app.js?v=6da2a622"></script>
-  <script src="js/topografia.js?v=6da2a622"></script>
-  <script src="js/perfil.js?v=6da2a622"></script>
-  <script src="js/volcanes.js?v=6da2a622"></script>
-  <script src="js/slab.js?v=6da2a622"></script>
-  <script src="js/geologia.js?v=6da2a622"></script>
-  <script src="js/mecanismos.js?v=6da2a622"></script>
-  <script src="js/historico.js?v=6da2a622"></script>
-  <script src="js/campo.js?v=6da2a622"></script>
-  <script src="js/medicion.js?v=6da2a622"></script>
-  <script src="js/replicas.js?v=6da2a622"></script>
-  <script src="js/leyenda.js?v=6da2a622"></script>
-  <script src="js/metodologia.js?v=6da2a622"></script>
-  <script src="js/fichas.js?v=6da2a622"></script>
+  <script src="js/contorno.js?v=62516e3b"></script>
+  <script src="js/util.js?v=62516e3b"></script>
+  <script src="js/fuentes.js?v=62516e3b"></script>
+  <script src="js/beachball.js?v=62516e3b"></script>
+  <script src="js/analisis.js?v=62516e3b"></script>
+  <script src="js/graficos.js?v=62516e3b"></script>
+  <script src="js/marco.js?v=62516e3b"></script>
+  <script src="js/app.js?v=62516e3b"></script>
+  <script src="js/topografia.js?v=62516e3b"></script>
+  <script src="js/perfil.js?v=62516e3b"></script>
+  <script src="js/volcanes.js?v=62516e3b"></script>
+  <script src="js/slab.js?v=62516e3b"></script>
+  <script src="js/geologia.js?v=62516e3b"></script>
+  <script src="js/mecanismos.js?v=62516e3b"></script>
+  <script src="js/historico.js?v=62516e3b"></script>
+  <script src="js/campo.js?v=62516e3b"></script>
+  <script src="js/medicion.js?v=62516e3b"></script>
+  <script src="js/replicas.js?v=62516e3b"></script>
+  <script src="js/leyenda.js?v=62516e3b"></script>
+  <script src="js/metodologia.js?v=62516e3b"></script>
+  <script src="js/fichas.js?v=62516e3b"></script>
 </body>
 </html>

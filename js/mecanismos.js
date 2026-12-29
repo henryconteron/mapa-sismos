@@ -26,16 +26,19 @@ function textoPlano(p) {
 }
 
 function popupMecanismo(m) {
-  const prof = Number.isFinite(m.profTM) ? m.profTM : m.prof;
-  let html = `<h3>Mecanismo focal · M ${fmt(Number.isFinite(m.magTM) ? m.magTM : m.mag)}</h3><table>`;
+  let html = `<h3>Mecanismo focal · M ${fmt(m.mag)}</h3><table>`;
+  if (Number.isFinite(m.magTM)) html += filaTabla('Magnitud del tensor', fmt(m.magTM) + ' ' + escaparHTML(m.tipoTM || ''));
   if (m.lugar) html += filaTabla('Lugar', escaparHTML(m.lugar));
   if (Number.isFinite(m.tiempo)) html += filaTabla('Hora Ecuador', fechaLocal(m.tiempo));
-  html += filaTabla('Profundidad', Number.isFinite(prof) ? prof.toFixed(1) + ' km' + (Number.isFinite(m.profTM) ? ' (del tensor)' : '') : '?');
+  html += filaTabla('Profundidad del sismo', Number.isFinite(m.prof) ? m.prof.toFixed(1) + ' km' : '?');
+  if (Number.isFinite(m.profTM)) html += filaTabla('Profundidad del tensor', m.profTM.toFixed(1) + ' km');
   const M = tensorDe(m);
   if (M) {
     const ej = ejesPTB(M);
     const eje = (x) => `${fmt(x.acimut, 0)}° / ${fmt(x.inmersion, 0)}°`;
-    html += filaTabla('Tipo', clasificarFrohlich(ej) + ' <span class="hint">(Frohlich 1992)</span>');
+    const tipo = clasificarFrohlich(ej);
+    const criterio = tipo.startsWith('Oblicua') ? 'criterio local del grupo residual' : 'Frohlich 1992';
+    html += filaTabla('Tipo', tipo + ' <span class="hint">(' + criterio + ')</span>');
     html += filaTabla('Eje P', eje(ej.P) + ' <span class="hint">acimut / inmersión</span>');
     html += filaTabla('Eje T', eje(ej.T));
   } else {
@@ -45,12 +48,12 @@ function popupMecanismo(m) {
   html += filaTabla('Plano 2', textoPlano(segundoPlano(m)));
   html += filaTabla('Fuente', escaparHTML(m.fuente) + (m.fuenteTM ? ` (solución ${escaparHTML(String(m.fuenteTM).toUpperCase())})` : ''));
   html += '</table><p class="nota">Rumbo / buzamiento / deslizamiento. Uno de los dos planos es la falla y el otro es auxiliar; los datos sísmicos solos no dicen cuál.</p>';
-  // Los complementos (fallas cercanas, Slab2, réplicas) usan la misma profundidad que muestra la tabla
-  const mProf = { ...m, prof };
+  // El marcador está en el epicentro. La profundidad del tensor puede
+  // corresponder a otra localización y no sustituye la del hipocentro.
   for (const fn of Ganchos.popupSismo) {
-    try { html += fn(mProf) || ''; } catch (err) { console.error(err); }
+    try { html += fn(m) || ''; } catch (err) { console.error(err); }
   }
-  if (m.url) html += `<a href="${escaparHTML(m.url)}/moment-tensor" target="_blank" rel="noopener">Ver el tensor en el USGS</a>`;
+  if (/^https:\/\//i.test(m.url)) html += `<a href="${escaparHTML(m.url)}/moment-tensor" target="_blank" rel="noopener">Ver el tensor en el USGS</a>`;
   return html;
 }
 
@@ -78,23 +81,29 @@ function dibujarMecanismos() {
 async function cargarMecanismos() {
   const solicitud = Symbol();
   Mecanismos.solicitud = solicitud;
-  const anio = Math.min(new Date().getUTCFullYear(), Math.max(1976, Math.round(Number($('fm-desde').value) || 1976)));
-  const magMin = Math.max(3, Number($('fm-mag').value) || 5);
-  Mecanismos.cargando = true;
+  const anio = $('fm-desde').valueAsNumber, magMin = $('fm-mag').valueAsNumber;
+  const actual = new Date().getUTCFullYear();
+  const valido = Number.isInteger(anio) && anio >= 1976 && anio <= actual &&
+    Number.isFinite(magMin) && magMin >= 3 && magMin <= 8 && $('fm-mag').validity.valid;
+  Mecanismos.cargando = valido;
   Mecanismos.usgs = [];
   Mecanismos.cargados = false;
   dibujarMecanismos();
+  if (!valido) {
+    informar('estado-fm', `Revisa el año inicial (1976 a ${actual}) y la magnitud mínima (3 a 8, en décimas).`, true);
+    return;
+  }
   informar('estado-fm', 'Buscando mecanismos focales en el USGS…');
   try {
     const { lista, omitidos, tope } = await cargarMecanismosUSGS(zonaActual(), { desde: `${anio}-01-01`, magMin, max: MAX_MECANISMOS },
       (hechos, total) => Mecanismos.solicitud === solicitud && informar('estado-fm', `Leyendo mecanismos focales: ${hechos} de ${total}…`));
     if (Mecanismos.solicitud !== solicitud) return;
     Mecanismos.usgs = lista;
-    Mecanismos.cargados = !omitidos;
+    Mecanismos.cargados = !omitidos && !tope;
     dibujarMecanismos();
     let msg = `${lista.length} mecanismos focales del USGS (M ≥ ${magMin} desde ${anio}).`;
     if (tope) msg += ' Límite de ' + MAX_MECANISMOS + ' eventos. Reduce el intervalo.';
-    if (omitidos) msg += ' ' + plural(omitidos, 'detalle omitido', 'detalles omitidos') + '.';
+    if (omitidos) msg += ' ' + plural(omitidos, 'detalle omitido', 'detalles omitidos') + ' por datos incompletos, filtros o ID repetido.';
     const parcial = tope || omitidos > 0;
     informar('estado-fm', (parcial ? 'Resultado parcial. ' : '') + msg, parcial);
   } catch (err) {
@@ -152,6 +161,7 @@ function separarLinea(linea, sep) {
       actual += c;
     }
   }
+  if (comillas) throw new Error('comillas sin cerrar');
   celdas.push(actual);
   return celdas.map((s) => s.trim());
 }
@@ -161,35 +171,78 @@ function leerCSVMecanismos(texto, nombre) {
   if (lineas.length < 2) throw new Error('el archivo no tiene filas de datos');
   const sep = [';', '\t', ','].map((s) => [s, lineas[0].split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
   const cab = separarLinea(lineas[0], sep).map((s) => s.toLowerCase());
-  const col = {};
-  for (const [clave, alias] of Object.entries(ALIAS_FM)) col[clave] = cab.findIndex((c) => alias.includes(c));
+  // No ignorar una profundidad en metros ni elegir entre dos columnas iguales.
+  for (const [i, nombreCol] of cab.entries()) {
+    if (nombreCol && cab.indexOf(nombreCol) !== i) throw new Error('columna repetida ' + nombreCol);
+    const base = nombreCol.split(/\s*[\[(]/)[0].trim();
+    if (base !== nombreCol && Object.values(ALIAS_FM).some(alias => alias.includes(base))) {
+      throw new Error('columna con unidad no reconocida ' + nombreCol + '. Usa grados y profundidad en km.');
+    }
+  }
+  const col = {}, alternativas = [];
+  for (const [clave, alias] of Object.entries(ALIAS_FM)) {
+    const indices = cab.flatMap((nombre, i) => alias.includes(nombre) ? [i] : []);
+    col[clave] = indices[0] ?? -1;
+    if (indices.length > 1) alternativas.push({ clave, indices });
+  }
   const faltan = ['lat', 'lon', 'rumbo', 'buz', 'desliz'].filter((k) => col[k] < 0);
   if (faltan.length) throw new Error('faltan las columnas: ' + faltan.join(', '));
-  const num = (v) => {
-    if (v === undefined) return NaN;
-    const s = sep === ',' ? v : v.replace(',', '.');
-    return s === '' ? NaN : Number(s);
-  };
-  const salida = [];
+  function num(v) {
+    if (!v) return NaN;
+    return numero(v.replace(',', '.')) ?? NaN;
+  }
+  function fecha(v) {
+    if (!v) return NaN;
+    const iso = v.replace(' ', 'T');
+    if (!/^\d{4}-\d\d-\d\d(?:T\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)?)?$/.test(iso)) return NaN;
+    const dia = iso.slice(0, 10), ms = Date.parse(dia);
+    if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== dia) return NaN;
+    return Date.parse(iso.includes('T') && !/(Z|[+-]\d\d:\d\d)$/.test(iso) ? iso + 'Z' : iso);
+  }
+  const salida = [], motivos = [], filas = new Set();
   let descartadas = 0;
   lineas.slice(1).forEach((linea, i) => {
-    const c = separarLinea(linea, sep);
+    function omitir(motivo) {
+      descartadas++;
+      if (motivos.length < 3) motivos.push('registro ' + (i + 1) + ', ' + motivo);
+    }
+    let c;
+    try { c = separarLinea(linea, sep); } catch (err) { return omitir(err.message); }
+    if (c.length !== cab.length) return omitir('cantidad de columnas incorrecta. Para coma decimal usa punto y coma o comillas');
+    // Dos alias pueden coexistir si representan el mismo valor o uno está vacío.
+    const fila = JSON.stringify(c);
+    for (const { clave, indices } of alternativas) {
+      const valores = indices.map(j => c[j]).filter(Boolean);
+      const convertir = clave === 'id' ? String : clave === 'fecha' ? fecha : num;
+      if (valores.some(v => convertir(v) !== convertir(valores[0]))) {
+        return omitir('columnas incompatibles para ' + clave + ': ' + indices.map(j => cab[j]).join(', '));
+      }
+      c[col[clave]] = valores[0] || '';
+    }
     const m = {
       fuente: 'Archivo ' + nombre,
       id: col.id >= 0 ? c[col.id] : String(i + 1),
       lat: num(c[col.lat]), lon: num(c[col.lon]),
       prof: col.prof >= 0 ? num(c[col.prof]) : NaN,
       mag: col.mag >= 0 ? num(c[col.mag]) : NaN,
-      tiempo: col.fecha >= 0 ? Date.parse(c[col.fecha]) : NaN,
+      tiempo: fecha(c[col.fecha]),
       plano1: { rumbo: num(c[col.rumbo]), buz: num(c[col.buz]), desliz: num(c[col.desliz]) },
       tensor: null, otras: []
     };
     const p = m.plano1;
     const valido = Number.isFinite(m.lat) && Number.isFinite(m.lon) && Math.abs(m.lat) <= 90 && Math.abs(m.lon) <= 180 &&
       [p.rumbo, p.buz, p.desliz].every(Number.isFinite) && p.buz >= 0 && p.buz <= 90;
-    if (valido) salida.push(m); else descartadas++;
+    if (!valido) return omitir('coordenadas o plano ausentes, fuera de rango o no numéricos');
+    if (c[col.fecha] && !Number.isFinite(m.tiempo)) return omitir('fecha inválida. Usa AAAA-MM-DD o fecha y hora ISO');
+    for (const k of ['prof', 'mag']) {
+      if (c[col[k]] && !Number.isFinite(m[k])) return omitir(k + ' no numérica');
+    }
+    // Un ID puede tener distintas soluciones. Solo se omite la misma fila completa.
+    if (filas.has(fila)) return omitir('fila repetida');
+    filas.add(fila);
+    salida.push(m);
   });
-  return { lista: salida, descartadas };
+  return { lista: salida, descartadas, motivos };
 }
 
 $('file-fm').addEventListener('change', (ev) => {
@@ -197,12 +250,13 @@ $('file-fm').addEventListener('change', (ev) => {
   if (!archivo) return;
   const lector = new FileReader();
   lector.onload = () => {
+    if (ev.target.files[0] !== archivo) return;
     try {
-      const { lista, descartadas } = leerCSVMecanismos(lector.result, archivo.name);
+      const { lista, descartadas, motivos } = leerCSVMecanismos(lector.result, archivo.name);
       Mecanismos.locales.push(...lista);
       if (!mapa.hasLayer(capaFM)) capaFM.addTo(mapa);
       dibujarMecanismos();
-      estado(`${lista.length} mecanismos leídos de ${archivo.name}` + (descartadas ? ` (${descartadas} filas sin datos válidos se omitieron).` : '.'));
+      estado(`${lista.length} mecanismos leídos de ${archivo.name}` + (descartadas ? ` (${descartadas} filas omitidas). ${motivos.join(". ")}.` : '.'));
       if (lista.length) mapa.fitBounds(L.latLngBounds(lista.map((m) => [m.lat, m.lon])), { maxZoom: 9, padding: [30, 30] });
     } catch (err) {
       estado('No pude leer el CSV de mecanismos: ' + err.message, true);
@@ -213,6 +267,14 @@ $('file-fm').addEventListener('change', (ev) => {
 });
 
 Ganchos.trasCambio.push(dibujarMecanismos);
+let inicioMecanismos;
+Ganchos.alBorrar.push(() => {
+  clearTimeout(inicioMecanismos);
+  $('file-fm').value = '';
+  Mecanismos.locales = [];
+  if (mapa.hasLayer(capaFM)) mapa.removeLayer(capaFM);
+  invalidarMecanismos();
+});
 
 // ---------- Enlace ----------
 
@@ -230,6 +292,6 @@ Ganchos.estadoURL.push({
   if (PARAMS.get('fm') === '1') {
     $('lyr-fm').checked = true;
     capaFM.addTo(mapa);
-    document.addEventListener('DOMContentLoaded', () => setTimeout(cargarMecanismos, 500));
+    document.addEventListener('DOMContentLoaded', () => { inicioMecanismos = setTimeout(cargarMecanismos, 500); });
   }
 })();

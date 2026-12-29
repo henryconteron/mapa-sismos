@@ -37,11 +37,17 @@ function planoAuxiliar(rumbo, buz, desliz) {
   // El plano auxiliar intercambia normal y deslizamiento
   [n, s] = [s, n];
   if (n[2] > 0) { n = n.map((v) => -v); s = s.map((v) => -v); }
-  const buz2 = Math.acos(Math.min(1, -n[2]));
-  const sb = Math.sin(buz2);
-  if (sb < 1e-9) return { rumbo: 0, buz: 0, desliz: 0 };
+  const horizontal = Math.hypot(n[0], n[1]);
+  // En un plano horizontal el rumbo es arbitrario. Fijarlo al norte
+  // conserva el movimiento si el deslizamiento se mide desde ese rumbo.
+  if (horizontal < 1e-12) return { rumbo: 0, buz: 0, desliz: Math.atan2(-s[1], s[0]) / RAD };
+  const buz2 = Math.atan2(horizontal, -n[2]);
   const rumbo2 = Math.atan2(-n[0], n[1]);
-  const desliz2 = Math.atan2(-s[2] / sb, s[0] * Math.cos(rumbo2) + s[1] * Math.sin(rumbo2));
+  const sf = Math.sin(rumbo2), cf = Math.cos(rumbo2);
+  // Proyectar el deslizamiento en las dos direcciones del plano evita
+  // dividir por el seno del buzamiento cuando este es muy pequeño.
+  const ascenso = Math.cos(buz2) * (s[0] * sf - s[1] * cf) - s[2] * Math.sin(buz2);
+  const desliz2 = Math.atan2(ascenso, s[0] * cf + s[1] * sf);
   return {
     rumbo: ((rumbo2 / RAD) + 360) % 360,
     buz: buz2 / RAD,
@@ -98,7 +104,9 @@ function clasificarFrohlich(ejes) {
   if (ejes.T.inmersion > 50) return 'Inversa';
   if (ejes.B.inmersion > 60) return 'Rumbo';
   if (ejes.P.inmersion > 60) return 'Normal';
-  return ejes.T.inmersion >= ejes.P.inmersion ? 'Oblicua (componente inversa)' : 'Oblicua (componente normal)';
+  // La subdivisión del grupo residual es propia del mapa.
+  if (Math.abs(ejes.T.inmersion - ejes.P.inmersion) < 1e-9) return 'Oblicua';
+  return ejes.T.inmersion > ejes.P.inmersion ? 'Oblicua (componente inversa)' : 'Oblicua (componente normal)';
 }
 
 // Clasificación aproximada por el ángulo de deslizamiento de un solo plano (para CSV sin tensor)

@@ -1,7 +1,15 @@
 'use strict';
 // Gráficos en <canvas> sin librerías externas.
 
+const detallesLienzo = new WeakMap();
+
 function prepararLienzo(lienzo) {
+  // Las listas de puntos se asignan al terminar de dibujar cada gráfico.
+  const detalle = detallesLienzo.get(lienzo);
+  if (detalle) {
+    detalle.vacio = '';
+    queueMicrotask(detalle.sincronizar);
+  }
   const ratio = window.devicePixelRatio || 1;
   const w = lienzo.clientWidth || 600;
   const h = lienzo.clientHeight || 260;
@@ -79,6 +87,8 @@ function marcasFecha(t0, t1) {
 }
 
 function mensajeVacio(ctx, w, h, texto) {
+  const detalle = detallesLienzo.get(ctx.canvas);
+  if (detalle) detalle.vacio = texto;
   ctx.fillStyle = '#5f6b75';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -377,12 +387,80 @@ function graficoPerfil(lienzo, perfil, relieve) {
   return salida;
 }
 
-// Muestra el detalle del punto más cercano al cursor
+// El puntero y el teclado consultan la misma serie y abren el mismo evento.
 function activarDetalle(lienzo, obtenerPuntos, alClic) {
   const caja = document.createElement('div');
   caja.className = 'tooltip-grafico';
   caja.hidden = true;
-  lienzo.parentElement.appendChild(caja);
+  caja.setAttribute('aria-hidden', 'true');
+  const marca = document.createElement('span');
+  marca.className = 'punto-en-foco';
+  marca.hidden = true;
+  marca.setAttribute('aria-hidden', 'true');
+  lienzo.parentElement.append(marca, caja);
+  const titulo = lienzo.closest('figure')?.querySelector('figcaption')?.textContent || 'Perfil de profundidad';
+  let indice = 0;
+  function ocultar() {
+    caja.hidden = marca.hidden = true;
+  }
+  function mostrar(p, texto, teclado) {
+    caja.textContent = texto;
+    caja.hidden = false;
+    marca.hidden = !teclado;
+    marca.style.left = p.x + 'px';
+    marca.style.top = p.y + 'px';
+    const maxX = lienzo.clientWidth - caja.offsetWidth - 4;
+    const maxY = lienzo.clientHeight - caja.offsetHeight - 4;
+    caja.style.left = Math.max(4, Math.min(p.x + 12, maxX)) + 'px';
+    caja.style.top = Math.max(4, p.y + 12 <= maxY ? p.y + 12 : Math.min(maxY, p.y - caja.offsetHeight - 12)) + 'px';
+  }
+  function seleccionar(pos, visible) {
+    const puntos = obtenerPuntos();
+    if (!puntos.length) return ocultar();
+    indice = Math.max(0, Math.min(pos, puntos.length - 1));
+    const p = puntos[indice];
+    const fuente = p.evento?.fuente ? ' · ' + p.evento.fuente : '';
+    const texto = (indice + 1) + ' de ' + puntos.length + ' · ' + p.texto + fuente;
+    lienzo.setAttribute('aria-valuenow', indice + 1);
+    lienzo.setAttribute('aria-valuetext', texto);
+    if (visible) mostrar(p, texto + (p.evento && alClic ? ' · Enter abre el mapa' : ''), true);
+  }
+  const detalle = {
+    vacio: '',
+    sincronizar() {
+      ocultar();
+      const n = obtenerPuntos().length;
+      lienzo.tabIndex = n ? 0 : -1;
+      if (!n) {
+        indice = 0;
+        for (const k of ['valuemin', 'valuemax', 'valuenow', 'valuetext']) lienzo.removeAttribute('aria-' + k);
+        lienzo.setAttribute('role', 'img');
+        lienzo.setAttribute('aria-label', titulo + '. ' + (detalle.vacio || 'Sin puntos disponibles'));
+        return;
+      }
+      lienzo.setAttribute('role', 'slider');
+      lienzo.setAttribute('aria-label', titulo + '. Usa las flechas para recorrer los puntos.');
+      lienzo.setAttribute('aria-valuemin', '1');
+      lienzo.setAttribute('aria-valuemax', n);
+      seleccionar(indice, document.activeElement === lienzo);
+    }
+  };
+  detallesLienzo.set(lienzo, detalle);
+  lienzo.addEventListener('focus', () => seleccionar(indice, true));
+  lienzo.addEventListener('blur', ocultar);
+  lienzo.addEventListener('keydown', (ev) => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    const puntos = obtenerPuntos();
+    if (!puntos.length) return;
+    const paso = Math.max(1, Math.ceil(puntos.length / 10));
+    const destinos = { ArrowRight: indice + 1, ArrowUp: indice + 1, ArrowLeft: indice - 1,
+      ArrowDown: indice - 1, Home: 0, End: puntos.length - 1, PageUp: indice + paso, PageDown: indice - paso };
+    if (Object.hasOwn(destinos, ev.key)) seleccionar(destinos[ev.key], true);
+    else if (ev.key === 'Escape') ocultar();
+    else if (ev.key === 'Enter' && alClic && puntos[indice]?.evento) alClic(puntos[indice].evento);
+    else return;
+    ev.preventDefault();
+  });
   const buscar = (ev) => {
     const r = lienzo.getBoundingClientRect();
     const x = ev.clientX - r.left, y = ev.clientY - r.top;
@@ -394,14 +472,11 @@ function activarDetalle(lienzo, obtenerPuntos, alClic) {
     return { mejor, x, y };
   };
   lienzo.addEventListener('mousemove', (ev) => {
-    const { mejor, x, y } = buscar(ev);
-    if (!mejor) { caja.hidden = true; return; }
-    caja.textContent = mejor.texto;
-    caja.hidden = false;
-    caja.style.left = Math.min(x + 12, lienzo.clientWidth - 180) + 'px';
-    caja.style.top = (y + 12) + 'px';
+    const { mejor } = buscar(ev);
+    if (!mejor) return ocultar();
+    mostrar(mejor, mejor.texto, false);
   });
-  lienzo.addEventListener('mouseleave', () => { caja.hidden = true; });
+  lienzo.addEventListener('mouseleave', ocultar);
   lienzo.addEventListener('click', (ev) => {
     const { mejor } = buscar(ev);
     if (mejor && mejor.evento && alClic) alClic(mejor.evento);

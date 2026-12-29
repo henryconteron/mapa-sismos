@@ -29,7 +29,14 @@ function popupVolcan(v) {
   html += filaTabla('País', escaparHTML(v.pais));
   html += '</table>';
   const cerca = Ganchos.conjuntos.recientes().filter((e) => distanciaKm(v.lat, v.lon, e.lat, e.lon) <= 15);
-  html += `<p class="nota">${cerca.length ? `${plural(cerca.length, 'sismo reciente cargado', 'sismos recientes cargados')} a ≤ 15 km (M máx ${fmt(Math.max(...cerca.map((e) => e.mag).filter(Number.isFinite)))}).` : 'Ningún sismo reciente cargado a ≤ 15 km.'} Para el estado actual del volcán revisa ${/^Colombia$/.test(v.pais) ? 'el Servicio Geológico Colombiano' : (/Colombia/.test(v.pais) ? 'el IG-EPN y el Servicio Geológico Colombiano' : 'el IG-EPN')}.</p>`;
+  const estado = estadoProximidad();
+  let resumen = estado.aviso;
+  if (estado.disponible) {
+    resumen += ' ' + (cerca.length
+      ? `${plural(cerca.length, 'sismo reciente cargado', 'sismos recientes cargados')} a ≤ 15 km (M máx ${fmt(magMax(cerca))}).`
+      : Estado.parcial ? 'Sin registros visibles a ≤ 15 km.' : 'Ningún sismo reciente cargado a ≤ 15 km.');
+  }
+  html += `<p class="nota">${escaparHTML(resumen)} Para el estado actual del volcán revisa ${/^Colombia$/.test(v.pais) ? 'el Servicio Geológico Colombiano' : (/Colombia/.test(v.pais) ? 'el IG-EPN y el Servicio Geológico Colombiano' : 'el IG-EPN')}.</p>`;
   html += `<a href="https://volcano.si.edu/volcano.cfm?vn=${v.numero}" target="_blank" rel="noopener">Ficha en el Global Volcanism Program</a>`;
   return html;
 }
@@ -37,10 +44,11 @@ function popupVolcan(v) {
 function dibujarVolcanes() {
   capaVolc.clearLayers();
   for (const v of Volcanes.lista) {
-    L.marker([v.lat, v.lon], {
+    const marcador = L.marker([v.lat, v.lon], {
       icon: L.divIcon({ className: 'icono-volcan', html: svgVolcan(colorVolcan(v)), iconSize: [16, 16], iconAnchor: [8, 10] }),
       keyboard: false, title: v.nombre
-    }).bindPopup(() => popupVolcan(v)).addTo(capaVolc);
+    });
+    vincularProximidad(marcador, () => popupVolcan(v)).addTo(capaVolc);
   }
 }
 
