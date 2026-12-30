@@ -222,9 +222,10 @@ Se probaron Python 3.13, Playwright 1.66.1, Edge y Node 24. La variable BROWSER_
 python -B -X utf8 tests/regresion.py
 python -B -X utf8 tests/hito2.py
 node tests/teselas.cjs
+node tests/reales.cjs
 ```
 
-La primera batería comprueba estados, recuperación sin conexión, perfiles y ajuste de Omori con datos conocidos. La segunda prueba filtros desde un navegador en Tokio, asociaciones, exportación, visibilidad, GPS simulado y recursos sin CDN. La tercera simula el almacenamiento y la red del trabajador para comprobar caducidad y errores.
+La primera batería comprueba estados, recuperación sin conexión, perfiles y ajuste de Omori con datos conocidos. La segunda prueba filtros desde un navegador en Tokio, asociaciones, exportación, visibilidad, GPS simulado y recursos sin CDN. La tercera simula el almacenamiento y la red del trabajador para comprobar caducidad y errores. La cuarta calcula Mc, b y Omori con catálogos reales del USGS y los compara con SeismoStats.
 
 ## Licencia
 

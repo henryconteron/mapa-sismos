@@ -2,6 +2,10 @@
 
 Lo más reciente va primero. En negrita, lo que puede cambiar un resultado anterior.
 
+## Sin publicar
+
+- Mc, el valor b y la ley de Omori se comprobaron con catálogos reales: Ecuador 1990–2026, las réplicas de Pedernales de 2016 y las de Miyagi de 2003. Coinciden con SeismoStats y con el ejemplo de SAPP. Los cálculos no cambian. Detalles en «Cómo se calcula».
+
 ## 2026-12-29
 
 - **«Sin sismos» ya no aparece cuando falla la consulta.** La página distingue entre una zona sin sismos, un catálogo que respondió a medias y uno que no respondió.
