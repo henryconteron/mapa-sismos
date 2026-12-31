@@ -2,7 +2,7 @@
 
 Lo más reciente va primero. En negrita, lo que puede cambiar un resultado anterior.
 
-## Sin publicar
+## 2026-12-30
 
 - Mc, el valor b y la ley de Omori se comprobaron con catálogos reales: Ecuador 1990–2026, las réplicas de Pedernales de 2016 y las de Miyagi de 2003. Coinciden con SeismoStats y con el ejemplo de SAPP. Los cálculos no cambian. Detalles en «Cómo se calcula».
 
